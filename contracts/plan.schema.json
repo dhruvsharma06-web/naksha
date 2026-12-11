@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://naksha.dev/contracts/plan.schema.json",
+  "title": "Naksha plan_json v1.0",
+  "type": "object",
+  "required": ["units", "floors"],
+  "additionalProperties": false,
+  "properties": {
+    "units": { "const": "m" },
+    "floors": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/floor" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+    "point": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "floor": {
+      "type": "object",
+      "required": ["level", "rooms", "walls", "openings", "columns"],
+      "additionalProperties": false,
+      "properties": {
+        "level": { "type": "integer", "minimum": 0 },
+        "rooms": { "type": "array", "items": { "$ref": "#/$defs/room" } },
+        "walls": { "type": "array", "items": { "$ref": "#/$defs/wall" } },
+        "openings": { "type": "array", "items": { "$ref": "#/$defs/opening" } },
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/column" } }
+      }
+    },
+    "room": {
+      "type": "object",
+      "required": ["id", "type", "polygon"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "type": "string" },
+        "polygon": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 3 }
+      }
+    },
+    "wall": {
+      "type": "object",
+      "required": ["id", "from", "to", "thickness"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "from": { "$ref": "#/$defs/point" },
+        "to": { "$ref": "#/$defs/point" },
+        "thickness": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "opening": {
+      "type": "object",
+      "required": ["id", "wall", "type", "offset", "width", "sill", "head"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "wall": { "$ref": "#/$defs/id" },
+        "type": { "enum": ["door", "window"] },
+        "offset": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "sill": { "type": "number", "minimum": 0 },
+        "head": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "column": {
+      "type": "object",
+      "required": ["id", "at", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "at": { "$ref": "#/$defs/point" },
+        "size": { "$ref": "#/$defs/point" }
+      }
+    }
+  }
+}

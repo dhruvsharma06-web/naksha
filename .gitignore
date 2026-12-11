@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+# node / web
+node_modules/
+.next/
+dist/
+# cdk
+cdk.out/
+# dashboard runtime data
+dashboard/events.jsonl
+dashboard/.lead_usage.json
+# local claude settings
+.claude/settings.local.json
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/

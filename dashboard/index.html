@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naksha · Agent Control Room</title>
+<style>
+:root{--opus:#c084fc;--sonnet:#38bdf8;--haiku:#4ade80;--warn:#fbbf24;--err:#f87171;--text:#e6edf3;--mute:#93a1b5;--glass:rgba(12,16,28,.62);--line:rgba(140,170,255,.18)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#02030a;color:var(--text);font:13px/1.45 system-ui,Segoe UI,sans-serif}
+#scene{position:fixed;inset:0}
+.hud{position:fixed;z-index:5;pointer-events:none}
+.hud>*{pointer-events:auto}
+.panel{background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+#top{top:14px;left:14px;right:14px;display:flex;gap:10px;align-items:center}
+#top h1{font-size:15px;margin:0 8px 0 0;font-weight:600;letter-spacing:.02em}
+.badge{font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.badge.live{color:var(--haiku);border-color:var(--haiku)}.badge.sim{color:var(--warn);border-color:var(--warn)}
+.kpi{display:flex;flex-direction:column;padding:6px 14px;border-left:1px solid var(--line)}
+.kpi .l{font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.kpi .v{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.sp{flex:1}
+button{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 13px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--sonnet)}
+#side{top:92px;right:14px;bottom:14px;width:330px;display:flex;flex-direction:column;gap:12px}
+#side h2{font-size:11px;margin:0 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0}
+.bar span:first-child{width:52px;color:var(--mute)}
+.bar .track{flex:1;height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.bar .track i{display:block;height:100%;transition:width .4s}
+.bar b{width:60px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+#planBox{max-height:34vh;overflow:auto}
+#plan div{display:flex;gap:7px;align-items:center;padding:2px 0;color:var(--mute);font-size:12px}
+#plan div.run{color:var(--text)}#plan div.ok{color:var(--haiku)}
+#plan .dot{width:7px;height:7px;border-radius:50%;background:#3a4458;flex:none}
+#plan .run .dot{background:var(--sonnet);box-shadow:0 0 8px var(--sonnet)}#plan .ok .dot{background:var(--haiku)}
+#plan .who{margin-left:auto;opacity:.7}
+#logBox{flex:1;min-height:0;display:flex;flex-direction:column}
+#log{flex:1;overflow:auto;font:11.5px/1.5 ui-monospace,Consolas,monospace}
+#log div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+#log .t{color:var(--mute)}
+.note{font-size:10.5px;color:var(--mute);margin-top:6px}
+/* floating labels */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+.lbl{position:absolute;transform:translate(-50%,-100%);width:200px;background:var(--glass);backdrop-filter:blur(8px);
+  border:1px solid var(--c);border-radius:11px;padding:7px 9px;font-size:11.5px;box-shadow:0 0 18px -6px var(--c);transition:opacity .3s}
+.lbl.lead{width:250px;font-size:12.5px}
+.lbl.idle{opacity:.55;box-shadow:none;border-color:var(--line)}
+.lbl .n{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.lbl .m{font-size:10px;color:var(--c);border:1px solid var(--c);border-radius:99px;padding:0 6px;font-weight:500}
+.lbl .s{font-size:10.5px;color:var(--mute);margin:1px 0 2px}
+.lbl .tk{color:#dbe4f0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.lbl .st{display:flex;justify-content:space-between;color:var(--mute);font-size:10.5px;margin-top:4px;font-variant-numeric:tabular-nums}
+.lbl .meter{height:3px;background:rgba(255,255,255,.1);border-radius:2px;margin-top:4px;overflow:hidden}
+.lbl .meter i{display:block;height:100%;background:var(--c);transition:width .4s}
+.lbl .meter.amber i{background:var(--warn)}.lbl .meter.red i{background:var(--err)}
+.lbl::after{content:"";position:absolute;left:50%;bottom:-7px;width:1px;height:7px;background:var(--c)}
+#hint{bottom:14px;left:14px;color:var(--mute);font-size:11px}
+/* polish */
+#top{background:linear-gradient(90deg,rgba(40,20,80,.55),rgba(10,20,45,.55));border-color:rgba(192,132,252,.25);box-shadow:0 8px 40px -12px rgba(120,80,255,.45)}
+#top h1{background:linear-gradient(90deg,#e9d5ff,#7dd3fc);-webkit-background-clip:text;color:transparent;font-size:16px}
+.panel{box-shadow:0 10px 40px -18px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04)}
+.lbl{pointer-events:auto;cursor:pointer}
+.lbl:hover{transform:translate(-50%,-100%) scale(1.04)}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{padding:4px 10px;font-size:11px;border-radius:7px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.tabs button.on{color:var(--text);border-color:var(--opus);background:rgba(192,132,252,.12)}
+.tabs .sp{flex:1}
+#hist{flex:1;overflow:auto;display:none}
+.h{display:grid;grid-template-columns:8px 1fr auto;gap:2px 8px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.05);font-size:11.5px;cursor:pointer;border-radius:6px}
+.h:hover{background:rgba(255,255,255,.04)}
+.h .c{width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.h .w{color:var(--mute);font-size:10.5px;grid-column:2/4;display:flex;gap:10px;font-variant-numeric:tabular-nums}
+.h .r{color:var(--mute);font-size:10.5px}
+.h.run .c{animation:pulse 1s infinite alternate}
+.h.err .c{background:var(--err)}
+@keyframes pulse{to{opacity:.3}}
+.run-sep{font-size:10px;color:var(--opus);text-transform:uppercase;letter-spacing:.08em;padding:8px 4px 2px}
+#drawer{left:14px;top:92px;width:340px;max-height:calc(100% - 140px);overflow:auto;display:none;border-color:var(--c)}
+#drawer .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#drawer .hd b{font-size:15px}
+#drawer .x{margin-left:auto;padding:2px 9px}
+#drawer .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#drawer .grid div{background:rgba(255,255,255,.04);border-radius:9px;padding:6px 9px}
+#drawer .grid span{display:block;font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+#drawer .grid b{font-size:15px;font-variant-numeric:tabular-nums}
+#drawer .now{font-size:12px;padding:8px;border-left:2px solid var(--c);background:rgba(255,255,255,.03);border-radius:0 8px 8px 0;margin:6px 0 10px}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="labels"></div>
+
+<div id="top" class="hud panel">
+  <h1>🛰️ Naksha · Agent Control Room</h1>
+  <span id="mode" class="badge">connecting…</span>
+  <div class="kpi"><span class="l">Active</span><span class="v" id="kActive">0</span></div>
+  <div class="kpi"><span class="l">Tasks</span><span class="v" id="kDone">0 / 0</span></div>
+  <div class="kpi"><span class="l">Tokens in</span><span class="v" id="kIn">0</span></div>
+  <div class="kpi"><span class="l">Tokens out</span><span class="v" id="kOut">0</span></div>
+  <div class="kpi"><span class="l">Est. cost</span><span class="v" id="kCost">$0.00</span></div>
+  <span class="sp"></span>
+  <button id="simBtn">▶ Run demo (simulated)</button>
+  <button id="resetBtn">Reset</button>
+</div>
+
+<div id="side" class="hud">
+  <div class="panel"><h2>Cost by model</h2><div id="byModel"></div>
+    <div class="note">The prices in <code>PRICING</code> are placeholders. Check them against anthropic.com/pricing.</div></div>
+  <div class="panel" id="planBox"><h2>Lead's task graph</h2><div id="plan"><div>No plan yet</div></div></div>
+  <div class="panel" id="logBox">
+    <div class="tabs"><button id="tHist" class="on">History</button><button id="tLog">Live log</button><span class="sp"></span><button id="clearHist" title="Clear saved history">Clear</button></div>
+    <div id="hist"></div><div id="log" style="display:none"></div>
+  </div>
+</div>
+<div id="drawer" class="hud panel"></div>
+<div id="hint" class="hud">Drag to orbit · scroll to zoom · click a robot or card for details</div>
+
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---- Config ---------------------------------------------------------------
+// USD per 1M tokens. PLACEHOLDERS: check them against the current Anthropic price list.
+const PRICING = { opus:{in:15,out:75,cache_read:1.5}, sonnet:{in:3,out:15,cache_read:.3}, haiku:{in:1,out:5,cache_read:.1} };
+const HEX = { opus:0xc084fc, sonnet:0x38bdf8, haiku:0x4ade80 };
+const CSS = { opus:'var(--opus)', sonnet:'var(--sonnet)', haiku:'var(--haiku)' };
+const ROSTER = [
+  ['lead','Lead Architect','opus',400000],
+  ['researcher','Researcher','haiku',60000],
+  ['backend','Backend Dev','sonnet',120000],
+  ['core','Core Logic','sonnet',120000],
+  ['agentdev','Agent Dev','sonnet',120000],
+  ['infra','Infra Dev','sonnet',100000],
+  ['frontend','Frontend Dev','sonnet',120000],
+  ['fe-tester','Frontend Tester','haiku',60000],
+  ['test-runner','Test Runner','haiku',40000],
+  ['reviewer','Code Reviewer','sonnet',100000],
+  ['security','Security Review','sonnet',80000],
+  ['security-auditor','Security Auditor','opus',150000],
+  ['docs','Doc Writer','haiku',40000],
+];
+const STATE_TXT = {idle:'💤 idle',working:'⚙️ working',thinking:'🧠 thinking',done:'✅ done',error:'⛔ error',waiting:'✋ waiting for owner'};
+
+// ---- Three.js scene -------------------------------------------------------
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x02030a, 0.012);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
+camera.position.set(0, 13, 25);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1.5, 0); controls.enableDamping = true;
+controls.minDistance = 8; controls.maxDistance = 60; controls.maxPolarAngle = Math.PI*0.49;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.25;
+
+scene.add(new THREE.AmbientLight(0x6070a0, 0.6));
+const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(10,20,10); scene.add(key);
+const centerGlow = new THREE.PointLight(0xc084fc, 40, 30); centerGlow.position.set(0,4,0); scene.add(centerGlow);
+
+// stars
+function starLayer(n, r, size, color){
+  const g = new THREE.BufferGeometry(), p = new Float32Array(n*3);
+  for(let i=0;i<n;i++){ const v = new THREE.Vector3().randomDirection().multiplyScalar(r*(0.6+Math.random()*0.4)); p.set([v.x,v.y,v.z], i*3); }
+  g.setAttribute('position', new THREE.BufferAttribute(p,3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({color, size, sizeAttenuation:true, transparent:true, opacity:.9, depthWrite:false}));
+  scene.add(pts); return pts;
+}
+const stars1 = starLayer(4000, 600, 1.2, 0xffffff);
+const stars2 = starLayer(1500, 300, 1.6, 0x9db4ff);
+// nebula sprites
+function nebula(color, x, y, z, s){
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), grd = g.createRadialGradient(128,128,0,128,128,128);
+  grd.addColorStop(0, color); grd.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = grd; g.fillRect(0,0,256,256);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), transparent:true, opacity:.35, depthWrite:false, blending:THREE.AdditiveBlending}));
+  sp.position.set(x,y,z); sp.scale.set(s,s,1); scene.add(sp);
+}
+nebula('rgba(140,80,255,1)', -180, 60, -300, 420);
+nebula('rgba(40,140,255,1)', 220, -20, -260, 360);
+nebula('rgba(255,80,180,1)', 40, 120, -380, 300);
+
+// floor: holographic disc + orbit ring
+const disc = new THREE.Mesh(new THREE.CircleGeometry(14, 96), new THREE.MeshBasicMaterial({color:0x0b1630, transparent:true, opacity:.55}));
+disc.rotation.x = -Math.PI/2; scene.add(disc);
+const grid = new THREE.PolarGridHelper(14, 12, 6, 96, 0x2a4a8a, 0x1a2a55); grid.position.y = 0.01; scene.add(grid);
+const RING_R = 10;
+const ring = new THREE.Mesh(new THREE.TorusGeometry(RING_R, 0.04, 8, 160), new THREE.MeshBasicMaterial({color:0x4f7dff, transparent:true, opacity:.6}));
+ring.rotation.x = Math.PI/2; ring.position.y = 0.05; scene.add(ring);
+const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 0.4, 48), new THREE.MeshStandardMaterial({color:0x1b1530, emissive:0x2a0f4a, metalness:.6, roughness:.4}));
+pad.position.y = 0.2; scene.add(pad);
+
+// ---- Robot builder ---------------------------------------------------------
+function makeRobot(model, scale){
+  const col = HEX[model];
+  const metal = new THREE.MeshStandardMaterial({color:0x2a3242, metalness:.75, roughness:.32});
+  const trim = new THREE.MeshStandardMaterial({color:col, emissive:col, emissiveIntensity:.5, metalness:.3, roughness:.4});
+  const glow = new THREE.MeshBasicMaterial({color:col});
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(1.3,1.4,0.9), metal); torso.position.y = 1.4; body.add(torso);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.25,0.05), trim); chest.position.set(0,1.55,0.46); body.add(chest);
+  const head = new THREE.Group(); head.position.y = 2.55; body.add(head);
+  head.add(new THREE.Mesh(new THREE.BoxGeometry(1.1,0.85,0.9), metal));
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.9,0.42,0.05), new THREE.MeshStandardMaterial({color:0x05070c, roughness:.2, metalness:.9}));
+  visor.position.z = 0.46; head.add(visor);
+  const eyes = [-0.2,0.2].map(x=>{ const e = new THREE.Mesh(new THREE.SphereGeometry(0.08,16,16), glow); e.position.set(x,0,0.5); head.add(e); return e; });
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.4), metal); stem.position.y = 0.62; head.add(stem);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11,16,16), glow); tip.position.y = 0.86; head.add(tip);
+  const tipLight = new THREE.PointLight(col, 0, 4); tip.add(tipLight);
+
+  const arm = side=>{ const a = new THREE.Group(); a.position.set(side*0.82,2,0);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.13,0.7,4,8), metal); m.position.y = -0.45; a.add(m);
+    const hnd = new THREE.Mesh(new THREE.SphereGeometry(0.16,12,12), trim); hnd.position.y = -0.95; a.add(hnd);
+    body.add(a); return a; };
+  const armL = arm(-1), armR = arm(1);
+  [-0.32,0.32].forEach(x=>{ const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.15,0.45,4,8), metal); l.position.set(x,0.42,0); body.add(l); });
+
+  // hovering holo-desk (the agent "works" at it)
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.8), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.0, side:THREE.DoubleSide}));
+  desk.position.set(0,1.75,0.95); desk.rotation.x = -0.5; g.add(desk);
+  // status ring at feet
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.9,1.05,48), new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:.25, side:THREE.DoubleSide}));
+  halo.rotation.x = -Math.PI/2; halo.position.y = 0.03; g.add(halo);
+
+  g.scale.setScalar(scale);
+  return {g, body, head, eyes, tip, tipLight, armL, armR, desk, halo, trim, glowMat:glow};
+}
+
+// ---- State ----------------------------------------------------------------
+let agents = {}, plan = [], beams = [];
+const labelsEl = document.getElementById('labels'), logEl = document.getElementById('log');
+const fmt = n => n>=1e6 ? (n/1e6).toFixed(2)+'M' : n>=1e3 ? (n/1e3).toFixed(1)+'k' : String(n);
+const costOf = (m,i,o,c) => { const p = PRICING[m]||PRICING.sonnet; return (i*p.in+o*p.out+c*p.cache_read)/1e6; };
+
+function layout(){
+  const workers = Object.values(agents).filter(a=>a.id!=='lead');
+  workers.forEach((a,i)=>{
+    const ang = i/workers.length*Math.PI*2;
+    a.home = new THREE.Vector3(Math.cos(ang)*RING_R, 0, Math.sin(ang)*RING_R);
+    a.bot.g.position.copy(a.home);
+    a.bot.g.lookAt(0, 0, 0);
+  });
+}
+function addAgent(id,name,model,budget){
+  const isLead = id==='lead';
+  const bot = makeRobot(model, isLead ? 1.6 : 1);
+  if(isLead) bot.g.position.set(0,0.4,0);
+  scene.add(bot.g);
+  const lbl = document.createElement('div');
+  lbl.className = 'lbl idle'+(isLead?' lead':''); lbl.style.setProperty('--c', CSS[model]); lbl.dataset.id = id;
+  lbl.innerHTML = `<div class="n">${name}<span class="m">${model}</span></div><div class="s"></div><div class="tk"></div><div class="meter"><i></i></div><div class="st"><span class="tok"></span><span class="cost"></span></div>`;
+  labelsEl.appendChild(lbl);
+  // beam from lead to this agent
+  let beam = null;
+  if(!isLead){
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    beam = new THREE.Line(geo, new THREE.LineBasicMaterial({color:HEX[model], transparent:true, opacity:0}));
+    scene.add(beam);
+    const pk = []; for(let k=0;k<4;k++){ const s = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8), new THREE.MeshBasicMaterial({color:HEX[model], transparent:true, opacity:0})); scene.add(s); pk.push(s); }
+    beam.userData.packets = pk;
+  }
+  agents[id] = {id,name,model,budget,state:'idle',task:'—',in:0,out:0,cache:0,cost:0,bot,lbl,beam,phase:Math.random()*10};
+}
+function clearAll(){
+  for(const a of Object.values(agents)){
+    scene.remove(a.bot.g); a.lbl.remove();
+    if(a.beam){ scene.remove(a.beam); a.beam.userData.packets.forEach(p=>scene.remove(p)); }
+  }
+  agents = {}; plan = []; logEl.innerHTML = '';
+}
+function reset(){
+  clearAll();
+  ROSTER.forEach(r=>addAgent(...r)); layout(); refresh();
+}
+
+function refresh(){
+  let tin=0,tout=0,tcost=0,active=0; const bm={opus:0,sonnet:0,haiku:0};
+  for(const a of Object.values(agents)){
+    const L = a.lbl;
+    L.classList.toggle('idle', a.state==='idle' || a.state==='done');
+    L.querySelector('.s').textContent = STATE_TXT[a.state] || a.state;
+    L.querySelector('.tk').textContent = a.task;
+    const pct = Math.min(100,(a.in+a.out)/a.budget*100), m = L.querySelector('.meter');
+    m.querySelector('i').style.width = pct+'%'; m.className = 'meter'+(pct>=100?' red':pct>=80?' amber':'');
+    L.querySelector('.tok').textContent = `${fmt(a.in)} in · ${fmt(a.out)} out`;
+    L.querySelector('.cost').textContent = '$'+a.cost.toFixed(3);
+    tin+=a.in; tout+=a.out; tcost+=a.cost; bm[a.model]+=a.cost;
+    if(a.state==='working'||a.state==='thinking') active++;
+  }
+  kActive.textContent = active;
+  kDone.textContent = `${plan.filter(p=>p.s==='ok').length} / ${plan.length}`;
+  kIn.textContent = fmt(tin); kOut.textContent = fmt(tout); kCost.textContent = '$'+tcost.toFixed(2);
+  const max = Math.max(...Object.values(bm), 1e-4);
+  byModel.innerHTML = Object.entries(bm).map(([m,c])=>`<div class="bar"><span>${m}</span><span class="track"><i style="width:${c/max*100}%;background:${CSS[m]}"></i></span><b>$${c.toFixed(3)}</b></div>`).join('');
+  document.getElementById('plan').innerHTML = plan.length ? plan.map(p=>`<div class="${p.s}"><span class="dot"></span>${p.id} · ${p.t}<span class="who">${p.who}</span></div>`).join('') : '<div>No plan yet</div>';
+}
+function log(msg,color){
+  const d = document.createElement('div');
+  d.innerHTML = `<span class="t">${new Date().toLocaleTimeString()}</span> <span style="color:${color||'inherit'}">${msg}</span>`;
+  logEl.prepend(d);
+}
+
+// ---- Event ingestion (demo and live use the same shape) -------------------
+function ensure(e){
+  if(!agents[e.agent]){ addAgent(e.agent, e.role||e.agent, PRICING[e.model]?e.model:'sonnet', 100000); layout(); }
+  return agents[e.agent];
+}
+function setPlan(id,s){ const p = plan.find(p=>p.id===id); if(p) p.s = s; }
+
+// ---- History (saved in localStorage, newest first) -------------------------
+const HKEY = 'naksha.history.v1';
+let history = []; try{ history = JSON.parse(localStorage.getItem(HKEY)) || []; }catch{}
+let runId = null, runLabel = '';
+const saveHist = ()=>{ history = history.slice(0,500); localStorage.setItem(HKEY, JSON.stringify(history)); };
+const openRec = id => history.find(h=>h.agent===id && h.status==='running');
+const dur = ms => ms<1000 ? ms+'ms' : ms<60000 ? (ms/1000).toFixed(1)+'s' : Math.floor(ms/60000)+'m '+Math.round(ms%60000/1000)+'s';
+function startRec(a, e){
+  const r = openRec(a.id); if(r) closeRec(a, 'done');
+  history.unshift({run:runId, runLabel, agent:a.id, name:a.name, model:a.model, task:e.task||a.task, task_id:e.task_id||'', start:e.ts||Date.now(), end:null, in:0, out:0, cost:0, status:'running'});
+  saveHist();
+}
+function closeRec(a, status, ts){
+  const r = openRec(a.id); if(!r) return;
+  r.end = ts||Date.now(); r.status = status; saveHist();
+}
+function addTokRec(a,i,o,c){ const r = openRec(a.id); if(r){ r.in+=i; r.out+=o; r.cost+=c; saveHist(); } }
+
+function renderHist(){
+  const el = document.getElementById('hist');
+  if(!history.length){ el.innerHTML = '<div class="note" style="padding:8px">No history yet. Run the demo or connect live hooks.</div>'; return; }
+  let html = '', lastRun;
+  for(const h of history){
+    if(h.run!==lastRun){ html += `<div class="run-sep">${h.runLabel||'Live session'} · ${new Date(h.start).toLocaleString()}</div>`; lastRun = h.run; }
+    const d = h.end ? dur(h.end-h.start) : 'running…';
+    html += `<div class="h ${h.status==='running'?'run':h.status==='error'?'err':''}" style="--c:${CSS[h.model]||CSS.sonnet}" data-agent="${h.agent}">
+      <span class="c"></span><span>${h.task_id?`<b>${h.task_id}</b> · `:''}${h.task}</span><span class="r">${h.name}</span>
+      <span class="w"><span>⏱ ${d}</span><span>${fmt(h.in)} in / ${fmt(h.out)} out</span><span>$${h.cost.toFixed(3)}</span></span></div>`;
+  }
+  el.innerHTML = html;
+}
+document.getElementById('hist').addEventListener('click', ev=>{ const r = ev.target.closest('.h'); if(r) openDrawer(r.dataset.agent); });
+const tH = document.getElementById('tHist'), tL = document.getElementById('tLog');
+tH.onclick = ()=>{ tH.classList.add('on'); tL.classList.remove('on'); hist.style.display='block'; log_.style.display='none'; };
+tL.onclick = ()=>{ tL.classList.add('on'); tH.classList.remove('on'); hist.style.display='none'; log_.style.display='block'; };
+const hist = document.getElementById('hist'), log_ = document.getElementById('log'); hist.style.display='block';
+document.getElementById('clearHist').onclick = ()=>{ if(confirm('Clear all saved history?')){ history=[]; saveHist(); renderHist(); } };
+
+// ---- Agent detail drawer ---------------------------------------------------
+let drawerAgent = null;
+const drawer = document.getElementById('drawer');
+function openDrawer(id){ drawerAgent = id; renderDrawer(); drawer.style.display = 'block'; }
+function renderDrawer(){
+  const a = agents[drawerAgent]; if(!a){ drawer.style.display='none'; return; }
+  const mine = history.filter(h=>h.agent===a.id);
+  const totIn = mine.reduce((s,h)=>s+h.in,0), totOut = mine.reduce((s,h)=>s+h.out,0), totCost = mine.reduce((s,h)=>s+h.cost,0);
+  drawer.style.setProperty('--c', CSS[a.model]);
+  drawer.innerHTML = `<div class="hd"><b>${a.name}</b><span class="badge" style="color:${CSS[a.model]};border-color:${CSS[a.model]}">${a.model}</span><button class="x">✕</button></div>
+    <div class="note">${STATE_TXT[a.state]||a.state}</div>
+    <div class="now"><div class="note" style="margin:0 0 2px">Current task</div>${a.task}</div>
+    <div class="grid">
+      <div><span>This run</span><b>${fmt(a.in+a.out)} tok</b></div><div><span>This run cost</span><b>$${a.cost.toFixed(3)}</b></div>
+      <div><span>All-time tasks</span><b>${mine.length}</b></div><div><span>All-time cost</span><b>$${totCost.toFixed(3)}</b></div>
+      <div><span>All-time in</span><b>${fmt(totIn)}</b></div><div><span>All-time out</span><b>${fmt(totOut)}</b></div>
+    </div>
+    <h2 style="font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin:10px 0 4px">Task history</h2>
+    ${mine.map(h=>`<div class="h ${h.status==='running'?'run':''}" style="--c:${CSS[h.model]}"><span class="c"></span><span>${h.task}</span><span class="r">${h.end?dur(h.end-h.start):'…'}</span>
+      <span class="w"><span>${new Date(h.start).toLocaleTimeString()}</span><span>${fmt(h.in)} / ${fmt(h.out)}</span><span>$${h.cost.toFixed(3)}</span></span></div>`).join('') || '<div class="note">No tasks yet.</div>'}`;
+  drawer.querySelector('.x').onclick = ()=>{ drawer.style.display='none'; drawerAgent=null; };
+}
+labelsEl.addEventListener('click', ev=>{ const l = ev.target.closest('.lbl'); if(l) openDrawer(l.dataset.id); });
+// click on a 3D robot
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let downAt = null;
+canvas.addEventListener('pointerdown', e=>downAt=[e.clientX,e.clientY]);
+canvas.addEventListener('pointerup', e=>{
+  if(!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1])>5) return;
+  mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(mouse, camera);
+  for(const a of Object.values(agents)){ if(ray.intersectObject(a.bot.g, true).length){ openDrawer(a.id); return; } }
+});
+
+function apply(e){
+  const a = ensure(e), c = CSS[a.model];
+  if(runId===null){ runId = 'live-'+Date.now(); runLabel = 'Live session'; }
+  switch(e.type){
+    case 'plan': plan = e.tasks.map(t=>({...t,s:'todo'})); log(`📋 Lead planned ${plan.length} tasks`, CSS.opus); break;
+    case 'spawn': a.state='working'; a.task=e.task; setPlan(e.task_id,'run'); startRec(a,e); log(`🚀 ${a.name} ← ${e.task}`, c); break;
+    case 'status':
+      if(e.task && e.task!==a.task && (e.state==='working'||e.state==='thinking')) startRec(a,e);
+      if(e.state==='idle'||e.state==='done') closeRec(a,'done',e.ts);
+      a.state=e.state; if(e.task) a.task=e.task; if(e.msg) log(`${a.name}: ${e.msg}`, c); break;
+    case 'tokens': { const i=e.in||0,o=e.out||0,cr=e.cache_read||0, k=costOf(a.model,i,o,cr); a.in+=i; a.out+=o; a.cache+=cr; a.cost+=k; addTokRec(a,i,o,k); break; }
+    case 'done': a.state='done'; setPlan(e.task_id,'ok'); closeRec(a,'done',e.ts); log(`✅ ${a.name} finished${e.msg?': '+e.msg:''}`, 'var(--haiku)'); break;
+    case 'error': a.state='error'; closeRec(a,'error',e.ts); log(`⛔ ${a.name}: ${e.msg||'error'}`, 'var(--err)'); break;
+    case 'log': log(`${a.name}: ${e.msg}`, c); break;
+  }
+  refresh(); renderHist(); if(drawerAgent) renderDrawer();
+}
+
+// ---- Animation loop -------------------------------------------------------
+const clock = new THREE.Clock(), tmp = new THREE.Vector3(), leadHead = new THREE.Vector3(0,4.6,0);
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+function tick(){
+  const t = clock.getElapsedTime();
+  controls.update();
+  stars1.rotation.y = t*0.004; stars2.rotation.y = -t*0.006;
+  ring.material.opacity = 0.45 + Math.sin(t*1.5)*0.15;
+
+  for(const a of Object.values(agents)){
+    const b = a.bot, s = a.state, ph = t + a.phase;
+    const busy = s==='working' || s==='thinking';
+    // body motion
+    b.body.position.y = busy ? Math.sin(ph*4)*0.06 : Math.sin(ph*1.2)*0.03;
+    b.head.rotation.y = s==='thinking' ? Math.sin(ph*1.3)*0.5 : s==='working' ? Math.sin(ph*0.8)*0.12 : 0;
+    b.head.rotation.z = s==='waiting' ? Math.sin(ph*2)*0.12 : 0;
+    // arms: typing when working, wave when waiting
+    if(s==='working'){ b.armL.rotation.x = -0.9 + Math.sin(ph*14)*0.2; b.armR.rotation.x = -0.9 + Math.cos(ph*14)*0.2; b.armR.rotation.z = 0; }
+    else if(s==='waiting'){ b.armL.rotation.x = 0; b.armR.rotation.x = 0; b.armR.rotation.z = 2.4 + Math.sin(ph*6)*0.35; }
+    else if(s==='done'){ b.armL.rotation.x = 0; b.armR.rotation.x = 0; b.armR.rotation.z = 2.8; }
+    else { b.armL.rotation.x *= .9; b.armR.rotation.x *= .9; b.armR.rotation.z *= .9; }
+    // glow
+    const col = s==='error' ? 0xf87171 : s==='waiting' ? 0xfbbf24 : s==='done' ? 0x4ade80 : HEX[a.model];
+    b.glowMat.color.setHex(col); b.halo.material.color.setHex(col); b.tipLight.color.setHex(col);
+    b.tipLight.intensity = busy ? 3 + Math.sin(ph*8)*2 : s==='idle' ? 0 : 1.5;
+    b.eyes.forEach(e=>e.scale.y = s==='idle' ? 0.25 : (Math.sin(ph*3)>0.97 ? 0.1 : 1));
+    b.halo.material.opacity = busy ? 0.5 + Math.sin(ph*3)*0.2 : s==='idle' ? 0.12 : 0.4;
+    b.halo.scale.setScalar(busy ? 1 + (ph*0.6%1)*0.25 : 1);
+    b.desk.material.opacity = s==='working' ? 0.25 + Math.sin(ph*5)*0.08 : 0;
+
+    // beam from lead to working agent, with packets flowing outward
+    if(a.beam){
+      const on = busy || s==='waiting';
+      const from = leadHead, to = tmp.copy(b.g.position).add(new THREE.Vector3(0,3.4,0));
+      const pos = a.beam.geometry.attributes.position; pos.setXYZ(0,from.x,from.y,from.z); pos.setXYZ(1,to.x,to.y,to.z); pos.needsUpdate = true;
+      a.beam.material.opacity += ((on?0.55:0) - a.beam.material.opacity)*0.1;
+      a.beam.userData.packets.forEach((p,k)=>{
+        const f = (t*0.5 + k/4) % 1;
+        p.position.lerpVectors(from, to, f);
+        p.material.opacity = on ? 0.9*Math.sin(f*Math.PI) : 0;
+      });
+    }
+
+    // project label above the head
+    const lead = a.id==='lead';
+    tmp.copy(b.g.position); tmp.y += lead ? 6.2 : 4.0;
+    tmp.project(camera);
+    const behind = tmp.z > 1;
+    a.lbl.style.display = behind ? 'none' : '';
+    a.lbl.style.left = ((tmp.x+1)/2*innerWidth)+'px';
+    a.lbl.style.top = ((1-tmp.y)/2*innerHeight)+'px';
+    a.lbl.style.zIndex = String(1000 - Math.round(tmp.z*1000));
+  }
+  const lead = agents.lead;
+  if(lead){ centerGlow.intensity = (lead.state==='thinking'||lead.state==='working') ? 50 + Math.sin(t*3)*20 : 20; lead.bot.g.rotation.y = Math.sin(t*0.3)*0.3; }
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+// ---- Live mode: SSE from server.js ----------------------------------------
+const mode = document.getElementById('mode');
+function connectLive(){
+  if(location.protocol==='file:'){ mode.textContent='offline · run server.js for live'; return; }
+  const es = new EventSource('/events');
+  es.onopen = ()=>{ mode.textContent='● LIVE (hooks)'; mode.className='badge live'; };
+  es.onmessage = m=>{ try{ apply(JSON.parse(m.data)); }catch{} };
+  es.onerror = ()=>{ mode.textContent='live disconnected'; mode.className='badge'; };
+}
+
+// ---- Demo mode: simulated Stage 0 run (NOT real data) ---------------------
+let simTimers = [];
+function runSim(){
+  simTimers.forEach(clearTimeout); simTimers = []; reset();
+  runId = 'sim-'+Date.now(); runLabel = '🧪 Simulated demo run';
+  mode.textContent='SIMULATED DEMO'; mode.className='badge sim';
+  const at = (ms,e)=>simTimers.push(setTimeout(()=>apply(e),ms));
+  const work = (start,dur,agent,id,task,i,o)=>{
+    at(start,{type:'spawn',agent,task_id:id,task});
+    for(let k=1;k<=6;k++) at(start+dur*k/6,{type:'tokens',agent,in:Math.round(i/6),out:Math.round(o/6),cache_read:Math.round(i/6*.6)});
+    at(start+dur,{type:'done',agent,task_id:id});
+  };
+  at(0,{type:'status',agent:'lead',state:'thinking',task:'Reading PRD + CONTRACT.md, planning Stage 0',msg:'reading PRD'});
+  at(300,{type:'tokens',agent:'lead',in:42000,out:1800});
+  at(2500,{type:'plan',agent:'lead',tasks:[
+    {id:'R1',t:'AgentCore region check',who:'researcher'},{id:'S0.1',t:'Repo layout + CI',who:'infra'},
+    {id:'S0.2',t:'CDK bootstrap + budgets',who:'infra'},{id:'S0.3a',t:'openapi.yaml',who:'backend'},
+    {id:'S0.3b',t:'plan.schema.json',who:'core'},{id:'S0.4',t:'plan_json validator',who:'core'},
+    {id:'S0.5',t:'Hello-world Strands agent',who:'agentdev'},{id:'S1.x',t:'Web skeleton smoke',who:'frontend'},
+    {id:'T1',t:'Tests + schema check',who:'test-runner'},{id:'T2',t:'Playwright smoke',who:'fe-tester'},
+    {id:'V1',t:'Review combined diff',who:'reviewer'},{id:'V2',t:'Security gate',who:'security'},
+    {id:'D1',t:'decisions.md + report',who:'docs'}]});
+  at(2600,{type:'status',agent:'lead',state:'working',task:'Orchestrating wave 1: 5 agents in parallel'});
+  work(2800,4000,'researcher','R1','Is Bedrock AgentCore + chosen models available in ap-south-1?',18000,1200);
+  work(2900,8000,'infra','S0.1','Folder layout + GitHub Actions: ruff, pytest, schema check, gitleaks',38000,9000);
+  work(3000,7000,'backend','S0.3a','Write contracts/openapi.yaml from CONTRACT.md v1.0',30000,7000);
+  work(3100,5000,'core','S0.3b','Write contracts/plan.schema.json',22000,4200);
+  work(3300,9000,'frontend','S1.x','Next.js skeleton in /web that loads a fixture plan',34000,8800);
+  work(8300,7000,'core','S0.4','Validator: no overlapping rooms, every room reachable + tests',46000,11000);
+  work(11000,7000,'infra','S0.2','CDK bootstrap, Budgets alarms 50/80/100%',36000,8000);
+  work(10000,8000,'agentdev','S0.5','Hello-world Strands agent on AgentCore, called from FastAPI',52000,9500);
+  at(18100,{type:'status',agent:'agentdev',state:'waiting',task:'Deploy to AgentCore needs owner approval',msg:'✋ waiting for owner: deploy?'});
+  at(18200,{type:'status',agent:'lead',state:'thinking',task:'Wave 2: verify + review'});
+  work(18500,4000,'test-runner','T1','pytest + ruff + schema check on all fixtures',12000,1500);
+  work(18600,5000,'fe-tester','T2','Playwright: home loads, fixture plan renders',16000,2400);
+  at(20500,{type:'log',agent:'test-runner',msg:'1 failure: test_validator.py:42 overlap tolerance'});
+  work(22800,5500,'reviewer','V1','Review diff vs CONTRACT.md + PRD rules',58000,4200);
+  work(22900,4500,'security','V2','Secrets, IAM scope, presigned URL TTL',40000,2600);
+  work(27500,3500,'docs','D1','decisions.md + Stage 0 report draft',20000,3800);
+  at(28000,{type:'tokens',agent:'lead',in:61000,out:6200,cache_read:30000});
+  at(31200,{type:'status',agent:'lead',state:'done',task:'Stage 0 report ready · STOP until "next stage"',msg:'stage report written'});
+}
+
+document.getElementById('simBtn').onclick = runSim;
+document.getElementById('resetBtn').onclick = ()=>{ simTimers.forEach(clearTimeout); reset(); mode.textContent='idle'; mode.className='badge'; };
+reset(); renderHist(); connectLive(); tick();
+</script>
+</body>
+</html>
