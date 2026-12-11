@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://naksha.dev/contracts/plan.schema.json",
   "title": "Naksha plan_json v1.0",
   "type": "object",
   "required": ["units", "floors"],

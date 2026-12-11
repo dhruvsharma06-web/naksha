@@ -1,0 +1,463 @@
+openapi: 3.1.0
+info:
+  title: Naksha API
+  version: 1.0.0
+  description: |
+    REST API for Naksha, generated from CONTRACT.md v1.0. If this file and CONTRACT.md disagree,
+    CONTRACT.md wins: report the mismatch to the Integration lead.
+
+    Job pattern: long calls return `202 {job_id}`. The result arrives on the WebSocket topic
+    `job/{job_id}` and from `GET /jobs/{job_id}`.
+
+    Every error response uses the `Error` shape: `{error: {code, message, retryable}}`.
+
+    Shapes marked "from the PRD data model" are not spelled out in CONTRACT.md v1.0. They follow
+    the PRD's core entities and are open for confirmation.
+
+    Choices this file makes that CONTRACT.md v1.0 does not spell out (open for confirmation):
+    - Success status 200 on POST /projects and POST /negotiations/{id}/approve.
+    - Success status 204 (no body) on POST /projects/{id}/plot.
+    - Design version `v` is an integer >= 1.
+    - Deviation.status enum [open, fixed, accepted], from the PRD data model (Deviation entity).
+    - Deviation expected/observed shape is TBD (left untyped).
+    - StagePlan and CareTask shapes (items of GET /projects/{id}/care) are from the PRD data model.
+    - POST /webhooks/whatsapp is unauthenticated (no Cognito token); the service must verify the
+      sender instead.
+servers:
+  - url: http://localhost:8000
+    description: Local development
+security:
+  - cognito: []
+tags:
+  - name: projects
+  - name: design
+  - name: site
+  - name: cost
+  - name: jobs
+  - name: webhooks
+
+paths:
+  /projects:
+    post:
+      tags: [projects]
+      operationId: createProject
+      summary: Create a project
+      responses:
+        "200":
+          description: Project created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [project_id]
+                properties:
+                  project_id: { $ref: "#/components/schemas/Id" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/brief:
+    parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+    post:
+      tags: [design]
+      operationId: submitBrief
+      summary: Send a text or voice brief; starts the design run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                text: { type: string, minLength: 1 }
+                audio_s3_key: { type: string, minLength: 1 }
+              anyOf:
+                - required: [text]
+                - required: [audio_s3_key]
+      responses:
+        "202": { $ref: "#/components/responses/JobAccepted" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/designs/{v}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/DesignVersion"
+    get:
+      tags: [design]
+      operationId: getDesign
+      summary: Plan JSON, 3D model URL and findings for one design version
+      responses:
+        "200":
+          description: Design version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plan_json, glb_url, findings]
+                properties:
+                  plan_json: { $ref: "./plan.schema.json" }
+                  glb_url:
+                    description: Presigned URL of the glTF model; null until it is exported.
+                    type: [string, "null"]
+                    format: uri
+                  findings:
+                    type: array
+                    items: { $ref: "#/components/schemas/Finding" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/designs/{v}/edit:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/DesignVersion"
+    post:
+      tags: [design]
+      operationId: editDesign
+      summary: Natural-language edit; the job result is a new design version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1 }
+      responses:
+        "202": { $ref: "#/components/responses/JobAccepted" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/designs/{v}/findings:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/DesignVersion"
+    get:
+      tags: [design]
+      operationId: listFindings
+      summary: Rule and Vastu findings with citations
+      responses:
+        "200":
+          description: Findings
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Finding" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/plot:
+    parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+    post:
+      tags: [site]
+      operationId: savePlot
+      summary: Save the plot polygon and facing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [polygon_geojson, facing, road_sides]
+              properties:
+                polygon_geojson:
+                  description: GeoJSON Polygon geometry of the plot boundary.
+                  type: object
+                  required: [type, coordinates]
+                  properties:
+                    type: { const: Polygon }
+                    coordinates: { type: array }
+                facing: { type: string, minLength: 1 }
+                road_sides:
+                  type: array
+                  items: { type: string, minLength: 1 }
+      responses:
+        "204": { description: Plot saved }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/care:
+    parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+    get:
+      tags: [site]
+      operationId: getCarePlan
+      summary: Time estimate and care calendar
+      responses:
+        "200":
+          description: Stage timeline and care tasks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stages, care_tasks]
+                properties:
+                  stages:
+                    type: array
+                    items: { $ref: "#/components/schemas/StagePlan" }
+                  care_tasks:
+                    type: array
+                    items: { $ref: "#/components/schemas/CareTask" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/photos:
+    parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+    post:
+      tags: [site]
+      operationId: createPhotoUpload
+      summary: Get a presigned S3 URL to upload a site photo
+      responses:
+        "200":
+          description: Upload URL (expires in 15 minutes) and the new photo id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [upload_url, photo_id]
+                properties:
+                  upload_url: { type: string, format: uri }
+                  photo_id: { $ref: "#/components/schemas/Id" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/deviations:
+    parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+    get:
+      tags: [site]
+      operationId: listDeviations
+      summary: Open deviations with severity
+      responses:
+        "200":
+          description: Deviations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Deviation" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/boq:
+    parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+    get:
+      tags: [cost]
+      operationId: getBoq
+      summary: Bill of quantities
+      responses:
+        "200":
+          description: BOQ lines
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/BoqItem" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /projects/{id}/quotes:
+    parameters: [{ $ref: "#/components/parameters/ProjectId" }]
+    post:
+      tags: [cost]
+      operationId: submitQuote
+      summary: Upload a quote for checking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [s3_key]
+              properties:
+                s3_key: { type: string, minLength: 1 }
+      responses:
+        "202": { $ref: "#/components/responses/JobAccepted" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /negotiations/{id}/approve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Negotiation id
+        schema: { $ref: "#/components/schemas/Id" }
+    post:
+      tags: [cost]
+      operationId: approveNegotiation
+      summary: Owner approves a counter-offer; only then is it sent
+      responses:
+        "200":
+          description: Whether the approved message was sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sent]
+                properties:
+                  sent: { type: boolean }
+        default: { $ref: "#/components/responses/Error" }
+
+  /webhooks/whatsapp:
+    post:
+      tags: [webhooks]
+      operationId: whatsappWebhook
+      summary: Inbound WhatsApp photos and replies (AWS End User Messaging events)
+      description: |
+        Not called by users, so no Cognito token. The service must verify the sender
+        (event source and signature) before processing anything.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": { description: Event accepted }
+        default: { $ref: "#/components/responses/Error" }
+
+  /jobs/{job_id}:
+    parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Id" }
+    get:
+      tags: [jobs]
+      operationId: getJob
+      summary: Status and result of a long-running job
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobStatus" }
+        default: { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    cognito:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Amazon Cognito ID token (phone OTP sign-in).
+
+  parameters:
+    ProjectId:
+      name: id
+      in: path
+      required: true
+      description: Project id
+      schema: { $ref: "#/components/schemas/Id" }
+    DesignVersion:
+      name: v
+      in: path
+      required: true
+      description: Design version number (versions are immutable; edits create a new one)
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    JobAccepted:
+      description: Job queued; follow it on WebSocket topic job/{job_id} or GET /jobs/{job_id}
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [job_id]
+            properties:
+              job_id: { $ref: "#/components/schemas/Id" }
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Id:
+      type: string
+      minLength: 1
+
+    ErrorBody:
+      type: object
+      required: [code, message, retryable]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        retryable: { type: boolean }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { $ref: "#/components/schemas/ErrorBody" }
+
+    JobStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [queued, running, done, error]
+        result:
+          description: Present when status is done; shape depends on the job type.
+        error: { $ref: "#/components/schemas/ErrorBody" }
+
+    Finding:
+      description: A rule or Vastu finding. No citation, no finding.
+      type: object
+      required: [rule_source, clause, severity, message, element_ids]
+      properties:
+        rule_source: { type: string, minLength: 1 }
+        clause: { type: string, minLength: 1 }
+        severity:
+          type: string
+          enum: [blocking, warning, info]
+        message: { type: string, minLength: 1 }
+        element_ids:
+          type: array
+          items: { type: string }
+
+    Deviation:
+      type: object
+      required: [photo_id, element_id, expected, observed, offset_cm, severity, status]
+      properties:
+        photo_id: { $ref: "#/components/schemas/Id" }
+        element_id: { type: string }
+        expected:
+          description: Expected position or value from the 3D model (shape to be confirmed).
+        observed:
+          description: Observed position or value from the photo (shape to be confirmed).
+        offset_cm: { type: number }
+        severity:
+          type: string
+          enum: [stop_work, fix_this_week, note]
+        status:
+          description: Deviation status (from the PRD data model).
+          type: string
+          enum: [open, fixed, accepted]
+
+    BoqItem:
+      type: object
+      required: [item, unit, quantity, stage]
+      properties:
+        item: { type: string }
+        unit: { type: string }
+        quantity: { type: number, minimum: 0 }
+        stage: { type: string }
+
+    StagePlan:
+      description: From the PRD data model (StagePlan).
+      type: object
+      required: [stage, crew_size, planned_start, planned_end]
+      properties:
+        stage: { type: string }
+        crew_size: { type: integer, minimum: 1 }
+        planned_start: { type: string, format: date }
+        planned_end: { type: string, format: date }
+        actual_end: { type: [string, "null"], format: date }
+
+    CareTask:
+      description: From the PRD data model (CareTask). Every interval carries a citation.
+      type: object
+      required: [element_id, task, installed_on, interval_months, next_due, source_citation]
+      properties:
+        element_id: { type: string }
+        task: { type: string }
+        installed_on: { type: string, format: date }
+        interval_months: { type: integer, minimum: 1 }
+        next_due: { type: string, format: date }
+        est_cost_inr: { type: [number, "null"], minimum: 0 }
+        source_citation: { type: string, minLength: 1 }
