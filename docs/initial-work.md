@@ -13,6 +13,7 @@ Branch: `feat/dhruv-s0-setup` (Dhruv) and `feat/mate-s0-setup` (Teammate). Nothi
 
 ## Dhruv: S0 to do
 - [x] S0.1 CI in `.github/workflows/ci.yml`: ruff, pytest, schema check, gitleaks (passes locally; gitleaks only runs in CI)
+- [x] S0.1c CI fix for SHA-256 checkout (first run on PR #1 failed at checkout in every job), pushed to PR #1
 - [ ] S0.1b Protect `main` on GitHub (needs Dhruv, after first push)
 - [x] S0.2a CDK app in /infra with the NakshaBudget stack (alarms at 50/80/100% actual + 100% forecast); tests + synth pass offline; CI job added
 - [ ] S0.2b Needs Dhruv's AWS account: install AWS CLI, IAM users for both, `cdk bootstrap`, deploy NakshaBudget, Bedrock model access, check AgentCore + models in ap-south-1 (record in decisions.md)
@@ -29,10 +30,18 @@ Branch: `feat/dhruv-s0-setup` (Dhruv) and `feat/mate-s0-setup` (Teammate). Nothi
 - [ ] S0.1 Clone, run with one command; Next.js app skeleton in /web
 - [ ] S0.2 Mumbai development rules PDF + two public Vastu guides into S3; check each licence
 - [ ] S0.3 50-question RAG eval set in /evals/rag (question, expected clause, expected limit)
-- [ ] S0.4 Fixtures with Dhruv: plan_2bhk.json, plan_g1_villa.json, findings_sample.json, deviation_sample.json, boq_sample.json, quote_sample.json
+- [ ] S0.4 Fixtures with Dhruv: plan_2bhk.json, plan_g1_villa.json, findings_sample.json, deviation_sample.json, boq_sample.json, quote_sample.json (Dhruv drafted findings/deviation/boq/care samples for S1.1: please review; quote_sample.json is still open, as the cost agent defines it)
 - [ ] Check: eval set committed; web app loads; fixtures validate against the contract
 
 ## Both
 - [ ] Read the hackathon rules: deadline, tracks, judging criteria, deliverables, AI-disclosure rule
 - [ ] Start asking for a pilot construction site
 - [ ] Agree the daily sync time and the weekly demo day
+
+# Stage 1 (Walking skeleton)
+
+## Dhruv
+- [x] S1.1 (local, not committed yet) API endpoints from the contract served from fixtures (`api/routes.py`, `api/store.py`), job pattern with `GET /jobs/{job_id}` (`api/jobs.py`) and WebSocket `/ws` (`api/ws.py`); fail-closed dev auth; every response checked against openapi.yaml in tests (`api/tests/test_routes.py`); fixtures checked against the contract (`contracts/tests/test_fixtures.py`). Open shapes raised as CR-15..CR-18.
+- [x] S1.2 (local, not committed yet) Orchestrator agent (`agents/orchestrator/orchestrator.py`, runtime `agents/orchestrator/app.py`) with tool `design_home` → Architect (`agents/architect/design.py`) returning validated fixture plans; the API brief job calls it when `ORCHESTRATOR_RUNTIME_ARN` / `ORCHESTRATOR_URL` is set; offline tests run the real Strands loop with a scripted model (`agents/common/testing.py`), plus an end-to-end test API → HTTP → orchestrator runtime
+- [ ] S1.2b Needs AWS: run the orchestrator with a real Bedrock model, deploy it to AgentCore Runtime
+- [ ] S1.3 Cognito phone sign-in (needs AWS)

@@ -25,3 +25,19 @@ Raised during the S0.3 review. Each needs a decision from Dhruv (Integration lea
 | CR-12 | Deviation `expected` / `observed` | shape not defined yet (Site Watch needs it: proposed `{x, y, z}` in metres plus `wall_id`) |
 | CR-13 | Care plan item shapes | StagePlan and CareTask from the PRD data model |
 | CR-14 | Room `type` vocabulary | free text today; propose a fixed list (living, kitchen, bedroom, toilet, puja, stairs, ...) |
+
+## Raised while building S1.1 (the API served from fixtures)
+
+| # | Item | What the API does now (open for confirmation) |
+|---|---|---|
+| CR-15 | WebSocket protocol for topic `job/{job_id}` | One socket at `/ws`. First frame `{"action":"auth","token":"<bearer>"}` within 10 s (the token stays out of URLs and access logs), answered `{"ack":"auth"}`; a bad auth frame closes with code 4401. Then `{"action":"subscribe"\|"unsubscribe","topic":"job/<id>"}`. Server sends `{"topic","data":JobStatus}` on subscribe and on every change, and `{"error":{...},"topic"?}` for a refused frame. In AWS this maps to an API Gateway WebSocket API. |
+| CR-16 | Job `result` shapes | Brief and edit jobs: `{project_id, v, data_source}`, where `v` is the new design version. Quote job: not defined yet (the cost agent owns it); today it ends in `status: error`, code `not_implemented`. |
+| CR-17 | `X-Naksha-Data-Source` response header | Additive. Every contract response says where its data came from: `fixture` in Stage 1. The web app should show a "sample data" badge while it says `fixture`. |
+| CR-18 | Fixture list | Adds `fixtures/care_sample.json` (for `GET /care`) to the files named in CONTRACT.md. All sample citations start with `FIXTURE:` so they cannot be taken for real rules. |
+
+Server-side already, without a contract change:
+- CR-4 limits: `text` ≤ 4000 chars, keys ≤ 1024, `facing` ≤ 32 chars, `road_sides` ≤ 8 items, polygon rings ≤ 64 positions and ≤ 10 rings, and valid GeoJSON (closed rings, lon/lat in range, no self-intersection). `facing` is not an enum yet, because the contract still allows any string.
+- CR-6: ids are random (128 bits); another user's project, job, negotiation or WebSocket topic answers 404 / `not_found`.
+- CR-2 (partly): `audio_s3_key` and `s3_key` must be `projects/{project_id}/...` for the caller's own project, with no empty, `.` or `..` segments; otherwise 422. Upload ids are still the proposed end state.
+- Also stricter than the contract: design version `v` ≤ 1,000,000; each `road_sides` item ≤ 32 chars; GeoJSON positions are 2–3 JSON numbers (numeric strings refused) and rings have ≥ 4 positions; request bodies ≤ 64 KB (413 `too_large`), photo uploads ≤ 10 MB.
+- Care tasks, deviations and BOQ only list items whose elements exist in the project's latest design, and are empty before the first design.

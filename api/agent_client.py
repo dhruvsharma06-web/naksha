@@ -12,6 +12,10 @@ import json
 import urllib.request
 import uuid
 from typing import Any, Protocol
+from urllib.parse import urlsplit
+
+MAX_REPLY_BYTES = 2 * 1024 * 1024
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class AgentCallError(Exception):
@@ -20,6 +24,14 @@ class AgentCallError(Exception):
 
 class AgentClient(Protocol):
     def invoke(self, payload: dict[str, Any]) -> dict[str, Any]: ...
+
+
+def _read_capped(stream: Any) -> bytes:
+    """Read at most MAX_REPLY_BYTES; a longer reply is refused, not truncated."""
+    raw = stream.read(MAX_REPLY_BYTES + 1)
+    if len(raw) > MAX_REPLY_BYTES:
+        raise AgentCallError("agent reply is larger than 2 MB")
+    return raw
 
 
 def _decode(raw: bytes) -> dict[str, Any]:
@@ -52,17 +64,45 @@ class AgentCoreClient:
                 contentType="application/json",
                 accept="application/json",
             )
-            raw = resp["response"].read()
+            raw = _read_capped(resp["response"])
+        except AgentCallError:
+            raise
         except Exception as exc:  # botocore raises many types; all mean the call failed
             raise AgentCallError(f"AgentCore invocation failed: {type(exc).__name__}") from exc
         return _decode(raw)
 
 
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None  # a redirect becomes an HTTPError instead of leaving localhost
+
+
+_local_opener = urllib.request.build_opener(_NoRedirects)
+
+
+def check_local_url(base_url: str) -> str:
+    """``base_url`` if it is plain http on this machine, else ValueError."""
+    try:
+        parts = urlsplit(base_url)
+        port = parts.port
+    except ValueError as exc:
+        raise ValueError("LocalAgentClient only talks to localhost") from exc
+    if (
+        parts.scheme != "http"
+        or parts.hostname not in LOCAL_HOSTS
+        or parts.username is not None
+        or parts.password is not None
+        or parts.query
+        or parts.fragment
+        or port == 0
+    ):
+        raise ValueError("LocalAgentClient only talks to localhost")
+    return base_url
+
+
 class LocalAgentClient:
     def __init__(self, base_url: str, timeout_s: float = 60.0) -> None:
-        if not base_url.startswith(("http://localhost", "http://127.0.0.1")):
-            raise ValueError("LocalAgentClient only talks to localhost")
-        self.url = base_url.rstrip("/") + "/invocations"
+        self.url = check_local_url(base_url).rstrip("/") + "/invocations"
         self.timeout_s = timeout_s
 
     def invoke(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -73,8 +113,8 @@ class LocalAgentClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:  # noqa: S310
-                raw = resp.read()
+            with _local_opener.open(req, timeout=self.timeout_s) as resp:
+                raw = _read_capped(resp)
         except OSError as exc:
             raise AgentCallError(f"local agent call failed: {exc}") from exc
         return _decode(raw)

@@ -253,3 +253,86 @@ def test_end_to_end_api_to_agentcore_app(api, monkeypatch):
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost.evil.com",
+        "http://127.0.0.1.evil.com",
+        "http://localhost@evil.com",
+        "http://user:pw@localhost:8080",
+        "https://localhost:8080",
+        "http://localhost:8080?x=1",
+        "http://localhost:99999",
+        "ftp://localhost",
+    ],
+)
+def test_local_client_url_guard(url):
+    with pytest.raises(ValueError):
+        LocalAgentClient(url)
+
+
+@pytest.mark.parametrize(
+    "url", ["http://localhost:8080", "http://127.0.0.1:9", "http://[::1]:8080/"]
+)
+def test_local_client_accepts_local_urls(url):
+    assert LocalAgentClient(url).url.endswith("/invocations")
+
+
+def _serve_once(handler_cls):
+    server = HTTPServer(("127.0.0.1", 0), handler_cls)
+    thread = threading.Thread(target=server.handle_request, daemon=True)
+    thread.start()
+    return server, thread
+
+
+def test_local_client_does_not_follow_redirects():
+    class Redirect(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(307)
+            self.send_header("Location", "http://example.com/invocations")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server, thread = _serve_once(Redirect)
+    try:
+        with pytest.raises(AgentCallError):
+            LocalAgentClient(f"http://127.0.0.1:{server.server_port}").invoke({"brief": "x"})
+    finally:
+        thread.join(timeout=5)
+        server.server_close()
+
+
+def test_local_client_refuses_huge_replies():
+    class Huge(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            self.rfile.read(int(self.headers["Content-Length"]))  # read it, or Windows resets
+            body = b'{"pad": "' + b"x" * (3 * 1024 * 1024) + b'"}'
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server, thread = _serve_once(Huge)
+    try:
+        with pytest.raises(AgentCallError, match="2 MB"):
+            LocalAgentClient(f"http://127.0.0.1:{server.server_port}").invoke({"brief": "x"})
+    finally:
+        thread.join(timeout=5)
+        server.server_close()
+
+
+def test_agentcore_client_refuses_huge_replies():
+    big = b"x" * (3 * 1024 * 1024)
+    fake = SimpleNamespace(
+        invoke_agent_runtime=lambda **_: {"response": StreamingBody(io.BytesIO(big), len(big))}
+    )
+    with pytest.raises(AgentCallError, match="2 MB"):
+        AgentCoreClient(ARN, fake).invoke({"brief": "x"})

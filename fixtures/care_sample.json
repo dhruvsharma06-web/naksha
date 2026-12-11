@@ -1,0 +1,52 @@
+{
+  "stages": [
+    {
+      "stage": "foundation",
+      "crew_size": 8,
+      "planned_start": "2027-01-04",
+      "planned_end": "2027-01-30",
+      "actual_end": null
+    },
+    {
+      "stage": "superstructure",
+      "crew_size": 10,
+      "planned_start": "2027-02-01",
+      "planned_end": "2027-03-27",
+      "actual_end": null
+    },
+    {
+      "stage": "roof",
+      "crew_size": 12,
+      "planned_start": "2027-03-29",
+      "planned_end": "2027-04-17",
+      "actual_end": null
+    },
+    {
+      "stage": "finishing",
+      "crew_size": 6,
+      "planned_start": "2027-04-19",
+      "planned_end": "2027-06-12",
+      "actual_end": null
+    }
+  ],
+  "care_tasks": [
+    {
+      "element_id": "f0_toilet",
+      "task": "Sample: reseal toilet floor joints",
+      "installed_on": "2027-06-12",
+      "interval_months": 24,
+      "next_due": "2029-06-12",
+      "est_cost_inr": 3500,
+      "source_citation": "FIXTURE: sample data, not a real source"
+    },
+    {
+      "element_id": "f0_w_s",
+      "task": "Sample: repaint exterior wall",
+      "installed_on": "2027-06-12",
+      "interval_months": 60,
+      "next_due": "2032-06-12",
+      "est_cost_inr": null,
+      "source_citation": "FIXTURE: sample data, not a real source"
+    }
+  ]
+}
