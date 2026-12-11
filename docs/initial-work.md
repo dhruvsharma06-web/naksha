@@ -22,7 +22,8 @@ Branch: `feat/dhruv-s0-setup` (Dhruv) and `feat/mate-s0-setup` (Teammate). Nothi
 - [x] S0.5a Hello-world Strands agent (`agents/orchestrator/hello_agent.py`) on the AgentCore Runtime contract, called from FastAPI (`POST /internal/smoke/hello`, off by default); end-to-end test with a fake model
 - [ ] S0.5b Needs AWS: run with a real Bedrock model, deploy to AgentCore Runtime, record real latency and token cost
 - [x] Python project setup: pyproject.toml + uv (Python 3.12), Makefile; one command: `uv sync --group dev`
-- [ ] Check: teammate clones and runs everything with one command → tag `sync-0`
+- [x] Clean-clone check passed locally (fresh clone → `uv sync` + `npm ci` → all checks green)
+- [ ] Teammate does the same on their machine → tag `sync-0`
 
 ## Teammate: S0 to do
 - [ ] S0.1 Clone, run with one command; Next.js app skeleton in /web
