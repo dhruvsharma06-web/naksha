@@ -1,0 +1,34 @@
+# Initial work (Stage 0: Setup & Contract)
+
+Branch: `feat/dhruv-s0-setup` (Dhruv) and `feat/mate-s0-setup` (Teammate). Nothing merges to `main` without the other person's review and green CI.
+
+## Already done (skeleton commit)
+- [x] Folder layout: /agents (per-agent subfolders) /api /web /infra /contracts /rag /evals /fixtures /docs /dashboard
+- [x] CLAUDE.md (architecture, rules, folder ownership, git notes)
+- [x] CONTRACT.md v1.0
+- [x] contracts/plan.schema.json (draft v1.0, from CONTRACT.md)
+- [x] Multi-agent setup: `.claude/agents/*` (12 subagents + Opus lead, incl. Opus security-auditor), dashboard hooks in `.claude/settings.json`
+- [x] Live agent dashboard (`dashboard/`), framework plan, session start prompt
+- [x] .gitignore, .env.example, docs/decisions.md
+
+## Dhruv: S0 to do
+- [x] S0.1 CI in `.github/workflows/ci.yml`: ruff, pytest, schema check, gitleaks (passes locally; gitleaks only runs in CI)
+- [ ] S0.1b Protect `main` on GitHub (needs Dhruv, after first push)
+- [ ] S0.2 AWS: account + IAM users for both, CDK bootstrap, Budgets alarms 50/80/100%, Bedrock model access, check AgentCore + models in ap-south-1 (record in decisions.md)
+- [ ] S0.3 `contracts/openapi.yaml` from CONTRACT.md; review plan.schema.json with the teammate
+- [ ] S0.4 F1.1 plan_json validator (`agents/common/`): schema + no overlapping rooms + every room reachable; tests on both fixture plans
+- [ ] S0.5 Hello-world Strands agent on AgentCore called from FastAPI; record latency and cost
+- [x] Python project setup: pyproject.toml + uv (Python 3.12), Makefile; one command: `uv sync --group dev`
+- [ ] Check: teammate clones and runs everything with one command → tag `sync-0`
+
+## Teammate: S0 to do
+- [ ] S0.1 Clone, run with one command; Next.js app skeleton in /web
+- [ ] S0.2 Mumbai development rules PDF + two public Vastu guides into S3; check each licence
+- [ ] S0.3 50-question RAG eval set in /evals/rag (question, expected clause, expected limit)
+- [ ] S0.4 Fixtures with Dhruv: plan_2bhk.json, plan_g1_villa.json, findings_sample.json, deviation_sample.json, boq_sample.json, quote_sample.json
+- [ ] Check: eval set committed; web app loads; fixtures validate against the contract
+
+## Both
+- [ ] Read the hackathon rules: deadline, tracks, judging criteria, deliverables, AI-disclosure rule
+- [ ] Start asking for a pilot construction site
+- [ ] Agree the daily sync time and the weekly demo day
