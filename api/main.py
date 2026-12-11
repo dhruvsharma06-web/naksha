@@ -110,7 +110,11 @@ async def _too_large(send: Send) -> None:
 
 
 class DataSourceHeader:
-    """Marks every contract response with where its data came from (e.g. ``fixture``)."""
+    """Marks every contract response with where its data came from.
+
+    ``fixture`` (sample data) by default; a route that mixes sources lists them all, sorted
+    and comma-separated, e.g. ``fixture, model`` for a model-made plan with sample findings.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -122,7 +126,9 @@ class DataSourceHeader:
 
         async def send_with_header(message: Message) -> None:
             if message["type"] == "http.response.start":
-                source = scope["app"].state.store.data_source
+                # A route may name several sources (request.state.data_sources).
+                sources = scope.get("state", {}).get("data_sources")
+                source = ", ".join(sorted(sources or {scope["app"].state.store.data_source}))
                 MutableHeaders(scope=message).append(DATA_SOURCE_HEADER, source)
             await send(message)
 

@@ -18,7 +18,7 @@ from botocore.stub import ANY, Stubber
 from fastapi.testclient import TestClient
 
 from agents.orchestrator import hello_agent
-from api import main
+from api import agent_client, main
 from api.agent_client import AgentCallError, AgentCoreClient, LocalAgentClient
 
 ARN = "arn:aws:bedrock-agentcore:ap-south-1:123456789012:runtime/hello-test"
@@ -336,3 +336,14 @@ def test_agentcore_client_refuses_huge_replies():
     )
     with pytest.raises(AgentCallError, match="2 MB"):
         AgentCoreClient(ARN, fake).invoke({"brief": "x"})
+
+
+def test_agentcore_client_waits_long_enough_and_never_retries():
+    client = AgentCoreClient.from_env(ARN, "ap-south-1").client
+    config = client.meta.config
+    assert config.read_timeout == agent_client.AGENT_TIMEOUT_S >= 300
+    assert config.retries["total_max_attempts"] == 1
+
+
+def test_local_client_uses_the_same_timeout():
+    assert LocalAgentClient("http://localhost:8080").timeout_s == agent_client.AGENT_TIMEOUT_S

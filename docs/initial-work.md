@@ -41,8 +41,16 @@ Branch: `feat/dhruv-s0-setup` (Dhruv) and `feat/mate-s0-setup` (Teammate). Nothi
 # Stage 1 (Walking skeleton)
 
 ## Dhruv
-- [x] S1.1 (local, not committed yet) API endpoints from the contract served from fixtures (`api/routes.py`, `api/store.py`), job pattern with `GET /jobs/{job_id}` (`api/jobs.py`) and WebSocket `/ws` (`api/ws.py`); fail-closed dev auth; every response checked against openapi.yaml in tests (`api/tests/test_routes.py`); fixtures checked against the contract (`contracts/tests/test_fixtures.py`). Open shapes raised as CR-15..CR-18.
-- [x] S1.2 (local, not committed yet) Orchestrator agent (`agents/orchestrator/orchestrator.py`, runtime `agents/orchestrator/app.py`) with tool `design_home` → Architect (`agents/architect/design.py`) returning validated fixture plans; the API brief job calls it when `ORCHESTRATOR_RUNTIME_ARN` / `ORCHESTRATOR_URL` is set; offline tests run the real Strands loop with a scripted model (`agents/common/testing.py`), plus an end-to-end test API → HTTP → orchestrator runtime
+- [x] S1.1 (committed locally) API endpoints from the contract served from fixtures (`api/routes.py`, `api/store.py`), job pattern with `GET /jobs/{job_id}` (`api/jobs.py`) and WebSocket `/ws` (`api/ws.py`); fail-closed dev auth; every response checked against openapi.yaml in tests (`api/tests/test_routes.py`); fixtures checked against the contract (`contracts/tests/test_fixtures.py`). Open shapes raised as CR-15..CR-18.
+- [x] S1.2 (committed locally) Orchestrator agent (`agents/orchestrator/orchestrator.py`, runtime `agents/orchestrator/app.py`) with tool `design_home` → Architect (`agents/architect/design.py`) returning validated fixture plans; the API brief job calls it when `ORCHESTRATOR_RUNTIME_ARN` / `ORCHESTRATOR_URL` is set; offline tests run the real Strands loop with a scripted model (`agents/common/testing.py`), plus an end-to-end test API → HTTP → orchestrator runtime
 - [ ] S1.2b Needs AWS: run the orchestrator with a real Bedrock model, deploy it to AgentCore Runtime
-- [x] S1.3a (local, not committed yet) Cognito phone + SMS OTP user pool and web client as CDK stack `NakshaAuth` (tests + synth offline); API verifies Cognito ID tokens (`api/auth.py`, tests with locally signed tokens incl. algorithm-confusion and key-cache refetch limits); SMS-pumping guards: +91-only pre sign-up Lambda, WAF rate limits on the pool, SNS SMS spend cap
+- [x] S1.3a (committed locally) Cognito phone + SMS OTP user pool and web client as CDK stack `NakshaAuth` (tests + synth offline); API verifies Cognito ID tokens (`api/auth.py`, tests with locally signed tokens incl. algorithm-confusion and key-cache refetch limits); SMS-pumping guards: +91-only pre sign-up Lambda, WAF rate limits on the pool, SNS SMS spend cap
 - [ ] S1.3b Needs AWS: deploy `NakshaAuth`, set `COGNITO_USER_POOL_ID` / `COGNITO_CLIENT_ID`, SMS sandbox exit + DLT registration for India, sign in once with a real phone
+
+# Stage 2 (First real slice)
+
+## Dhruv
+- [x] S2.1a (local, not committed yet) Text brief -> valid plan_json from a model: the Architect's model writes a room layout (`agents/architect/generate.py`), code compiles it to plan_json (`agents/architect/layout.py`), the validator checks it, one retry with the problems in the layout's own terms; tested offline with scripted models, including 300 random layouts that must all validate; the API accepts and labels model plans (CR-19)
+- [ ] S2.1b Needs AWS + Bedrock access: run real briefs through a real model, record pass rate after one retry, latency and tokens per design
+- [ ] S2.2 F1.3 up to 5 follow-up questions
+- [ ] S2.3 Design loop Architect <-> Compliance (needs the teammate's F3)

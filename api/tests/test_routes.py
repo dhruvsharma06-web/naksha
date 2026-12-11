@@ -57,12 +57,12 @@ def client(monkeypatch):
         yield c
 
 
-def checked(resp, path: str, method: str, status: int):
-    """Assert the status and that the JSON body matches the contract for it."""
+def checked(resp, path: str, method: str, status: int, source: str = "fixture"):
+    """Assert the status, that the JSON body matches the contract, and the data-source label."""
     assert resp.status_code == status, resp.text
     if status != 204:
         response_validator(path, method, status).validate(resp.json())
-    assert resp.headers["X-Naksha-Data-Source"] == "fixture"
+    assert resp.headers["X-Naksha-Data-Source"] == source
     return resp.json() if status != 204 else None
 
 
@@ -72,8 +72,9 @@ def new_project(client, headers=A) -> str:
     ]
 
 
-def finished_job(client, job_id: str, headers=A) -> dict:
-    return checked(client.get(f"/jobs/{job_id}", headers=headers), "/jobs/{job_id}", "get", 200)
+def finished_job(client, job_id: str, headers=A, source: str = "fixture") -> dict:
+    resp = client.get(f"/jobs/{job_id}", headers=headers)
+    return checked(resp, "/jobs/{job_id}", "get", 200, source)
 
 
 def designed_project(client, text="2BHK on a 30x40 plot", headers=A) -> str:
@@ -490,7 +491,7 @@ def test_invalid_plans_are_never_stored():
     bad = copy.deepcopy(s.fixtures.plans["2bhk"])
     bad["floors"][0]["walls"][0]["to"] = bad["floors"][0]["walls"][0]["from"]
     with pytest.raises(ApiError) as exc:
-        s.add_design(project, bad)
+        s.add_design(project, bad, "fixture")
     assert exc.value.code == "invalid_plan"
     assert project.designs == {}
 
@@ -498,7 +499,7 @@ def test_invalid_plans_are_never_stored():
 def test_stored_designs_do_not_share_state_with_fixtures():
     s = Store()
     project = s.create_project("a")
-    s.add_design(project, s.fixtures.plans["2bhk"])
+    s.add_design(project, s.fixtures.plans["2bhk"], "fixture")
     project.designs[1]["units"] = "changed"
     assert s.fixtures.plans["2bhk"]["units"] == "m"
 
@@ -897,11 +898,11 @@ class FakeOrchestrator:
         return self.reply
 
 
-def brief_job(client, fake, monkeypatch, text="G+1 villa"):
+def brief_job(client, fake, monkeypatch, text="G+1 villa", source="fixture"):
     monkeypatch.setattr(routes, "orchestrator_client_provider", lambda: fake)
     pid = new_project(client)
     job_id = client.post(f"/projects/{pid}/brief", json={"text": text}, headers=A).json()["job_id"]
-    return pid, finished_job(client, job_id)
+    return pid, finished_job(client, job_id, source=source)
 
 
 def test_brief_uses_the_orchestrator_plan(client, monkeypatch):
@@ -935,11 +936,6 @@ def test_brief_uses_the_orchestrator_plan(client, monkeypatch):
             "invalid_plan",
             False,
         ),
-        (  # Stage 1 never accepts a plan labelled as model output
-            FakeOrchestrator({"plan_json": load_fixture("plan_2bhk.json"), "data_source": "model"}),
-            "bad_agent_reply",
-            True,
-        ),
         (
             FakeOrchestrator(
                 {
@@ -960,6 +956,52 @@ def test_orchestrator_failures_end_the_job_in_error(client, monkeypatch, fake, c
     assert main.app.state.store.projects[pid].designs == {}  # nothing unvalidated is stored
 
 
+def test_brief_accepts_a_model_plan_and_labels_it(client, monkeypatch):
+    plan = load_fixture("plan_2bhk.json")  # stands in for a model-made plan
+    fake = FakeOrchestrator({"plan_json": plan, "data_source": "model", "reply": "ok"})
+    pid, job = brief_job(client, fake, monkeypatch, "2BHK", source="model")
+    assert job["result"] == {"project_id": pid, "v": 1, "data_source": "model"}
+    resp = client.get(f"/projects/{pid}/designs/1", headers=A)
+    assert resp.json()["plan_json"] == plan
+    # The plan is the model's, the findings beside it are still samples.
+    assert resp.headers["X-Naksha-Data-Source"] == "fixture, model"
+    findings = client.get(f"/projects/{pid}/designs/1/findings", headers=A)
+    assert findings.headers["X-Naksha-Data-Source"] == "fixture"
+
+
+def test_fixture_designs_are_labelled_fixture_only(client, monkeypatch):
+    fake = FakeOrchestrator({"plan_json": load_fixture("plan_2bhk.json"), "data_source": "fixture"})
+    pid, _ = brief_job(client, fake, monkeypatch, "2BHK")
+    resp = client.get(f"/projects/{pid}/designs/1", headers=A)
+    assert resp.headers["X-Naksha-Data-Source"] == "fixture"
+
+
+def test_an_edit_keeps_the_source_of_its_base_version(client, monkeypatch):
+    fake = FakeOrchestrator({"plan_json": load_fixture("plan_2bhk.json"), "data_source": "model"})
+    pid, _ = brief_job(client, fake, monkeypatch, "2BHK", source="model")
+    resp = client.post(
+        f"/projects/{pid}/designs/1/edit", json={"text": "bigger kitchen"}, headers=A
+    )
+    job = finished_job(client, resp.json()["job_id"], source="model")
+    assert job["result"] == {"project_id": pid, "v": 2, "data_source": "model"}
+    store = main.app.state.store
+    assert store.design_source("alice", pid, 2) == "model"
+
+
+def test_design_sources_are_checked_and_owned():
+    s = Store()
+    project = s.create_project("a")
+    with pytest.raises(ValueError):
+        s.add_design(project, s.fixtures.plans["2bhk"], "real")
+    assert project.designs == {}
+    s.add_design(project, s.fixtures.plans["2bhk"], "model")
+    assert s.design_source("a", project.id, 1) == "model"
+    with pytest.raises(ApiError):
+        s.design_source("b", project.id, 1)
+    with pytest.raises(ApiError):
+        s.design_source("a", project.id, 2)
+
+
 def test_agent_error_text_is_never_shown_to_users(client, monkeypatch):
     fake = FakeOrchestrator({"error": {"code": "<script>", "message": "internal: db password x"}})
     _, job = brief_job(client, fake, monkeypatch)
@@ -968,6 +1010,26 @@ def test_agent_error_text_is_never_shown_to_users(client, monkeypatch):
         "message": "the design agent failed",
         "retryable": True,
     }
+
+
+def test_running_briefs_are_capped_for_everyone_together(client, monkeypatch):
+    store = main.app.state.store
+    pid = new_project(client)
+    for i in range(routes.MAX_ACTIVE_BRIEFS_TOTAL):
+        store.create_job(f"user{i}", pid, "brief")  # other users' queued designs
+    resp = client.post(f"/projects/{pid}/brief", json={"text": "x"}, headers=A)
+    assert resp.status_code == 503
+    assert resp.json()["error"] == {
+        "code": "busy",
+        "message": "too many designs are running; try again in a minute",
+        "retryable": True,
+    }
+
+
+def test_job_status_of_a_failed_design_is_labelled_fixture(client, monkeypatch):
+    fake = FakeOrchestrator(exc=AgentCallError("down"))
+    _, job = brief_job(client, fake, monkeypatch, source="fixture")
+    assert job["status"] == "error"
 
 
 def test_active_briefs_per_user_are_capped(client, monkeypatch):

@@ -15,6 +15,10 @@ from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 MAX_REPLY_BYTES = 2 * 1024 * 1024
+# A design is two model calls at most (first try plus one retry), each up to a few minutes'
+# worth of output. Calls are never retried here: a retry would run (and pay for) the whole
+# design again; the job fails and the user can try again.
+AGENT_TIMEOUT_S = 300.0
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
@@ -52,8 +56,16 @@ class AgentCoreClient:
     @classmethod
     def from_env(cls, runtime_arn: str, region: str) -> AgentCoreClient:
         import boto3  # imported here so tests and local runs do not need AWS config
+        from botocore.config import Config
 
-        return cls(runtime_arn, boto3.client("bedrock-agentcore", region_name=region))
+        config = Config(
+            connect_timeout=10,
+            read_timeout=AGENT_TIMEOUT_S,
+            retries={"total_max_attempts": 1, "mode": "standard"},  # no retries
+        )
+        return cls(
+            runtime_arn, boto3.client("bedrock-agentcore", region_name=region, config=config)
+        )
 
     def invoke(self, payload: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -101,7 +113,7 @@ def check_local_url(base_url: str) -> str:
 
 
 class LocalAgentClient:
-    def __init__(self, base_url: str, timeout_s: float = 60.0) -> None:
+    def __init__(self, base_url: str, timeout_s: float = AGENT_TIMEOUT_S) -> None:
         self.url = check_local_url(base_url).rstrip("/") + "/invocations"
         self.timeout_s = timeout_s
 

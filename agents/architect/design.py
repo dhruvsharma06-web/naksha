@@ -1,23 +1,37 @@
 """Architect: turns a brief into a validated plan_json.
 
-Stage 1 (walking skeleton): no model designs anything yet. ``design`` picks a fixture plan
-(see agents/common/fixture_plans.py), validates it like every other write, and labels it
-``data_source="fixture"``. Stage 2 replaces the fixture pick with real plan generation; the
-return shape stays the same.
+With ``ARCHITECT_MODEL_ID`` set, a model lays the home out (agents/architect/generate.py)
+and the plan is labelled ``data_source="model"``. Without it (local development and tests),
+``design`` picks a fixture plan (agents/common/fixture_plans.py), validates it like every
+other write, and labels it ``data_source="fixture"``, so sample plans are never passed off
+as designed ones.
 """
 
 from __future__ import annotations
 
+import logging
+import os
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
+from agents.architect.generate import GenerationError, generate_plan
 from agents.common.fixture_plans import fixture_key_for_brief, load_fixture_plan
 from agents.common.plan_validator import validate_plan
 
+log = logging.getLogger("naksha.architect")
+
+DEFAULT_REGION = "ap-south-1"
+MAX_OUTPUT_TOKENS = 8192
+MAX_LOGGED_PROBLEM_CHARS = 240
+
 
 class DesignError(Exception):
-    """The architect could not produce a valid plan."""
+    """The architect could not produce a valid plan. The message is our own wording."""
+
+    def __init__(self, message: str, usage: dict[str, int] | None = None) -> None:
+        super().__init__(message)
+        self.usage = usage or {}
 
 
 @dataclass(frozen=True)
@@ -26,10 +40,61 @@ class Design:
     data_source: str
     source_name: str
     warnings: tuple[str, ...] = ()
+    attempts: int = 1
+    usage: dict[str, int] = field(default_factory=dict)
+
+
+def architect_model() -> Any:
+    """The Bedrock model named by ARCHITECT_MODEL_ID, or None to use fixture plans."""
+    model_id = os.environ.get("ARCHITECT_MODEL_ID", "").strip()
+    if not model_id:
+        return None
+    from strands.models import BedrockModel  # imported late: only the real path needs boto3
+
+    return BedrockModel(
+        model_id=model_id,
+        region_name=os.environ.get("AWS_REGION", DEFAULT_REGION),
+        max_tokens=MAX_OUTPUT_TOKENS,
+        temperature=0.2,
+    )
+
+
+# Tests replace this to run the real path with a scripted model.
+model_provider = architect_model
 
 
 def design(brief: str) -> Design:
-    """A validated plan for ``brief``. Raises DesignError if the plan fails validation."""
+    """A validated plan for ``brief``. Raises DesignError if no valid plan was produced."""
+    try:
+        model = model_provider()
+    except Exception as exc:  # bad region, credentials or model settings
+        log.error("architect model could not be set up: %s", type(exc).__name__)
+        raise DesignError("the architect model is not available") from exc
+    if model is None:
+        return _fixture_design(brief)
+    try:
+        generated = generate_plan(brief, model)
+    except GenerationError as exc:
+        log.warning(
+            "model plan rejected: %s; %s",
+            exc,
+            "; ".join(repr(p[:MAX_LOGGED_PROBLEM_CHARS]) for p in exc.problems[:5]),
+        )
+        raise DesignError(str(exc), exc.usage) from exc
+    except Exception as exc:  # never let a surprise turn into a repeated paid design
+        log.error("architect failed: %s", type(exc).__name__)  # no traceback: may hold brief text
+        raise DesignError(f"the architect failed ({type(exc).__name__})") from exc
+    return Design(
+        plan_json=generated.plan,
+        data_source="model",
+        source_name=generated.model_id,
+        warnings=generated.warnings,
+        attempts=generated.attempts,
+        usage=generated.usage,
+    )
+
+
+def _fixture_design(brief: str) -> Design:
     key = fixture_key_for_brief(brief)
     plan = load_fixture_plan(key)
     result = validate_plan(plan)

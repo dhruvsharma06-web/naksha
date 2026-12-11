@@ -10,7 +10,9 @@ Runtime contract (AgentCore, ``POST /invocations``), served by agents/orchestrat
     response: {"plan_json", "data_source", "reply", "usage", "model_id"}
               or {"error": {"code", "message", "retryable"}}
 
-In Stage 1 the Architect returns fixture plans, so ``data_source`` is ``"fixture"``.
+``data_source`` is ``"model"`` when the Architect's model laid the plan out (S2.1) and
+``"fixture"`` when no Architect model is configured. ``usage`` counts the tokens of both the
+orchestrator and the Architect models.
 """
 
 from __future__ import annotations
@@ -21,6 +23,8 @@ from collections.abc import Callable
 from typing import Any
 
 from strands import Agent, ToolContext, tool
+from strands.hooks import HookProvider, HookRegistry
+from strands.hooks.events import BeforeModelCallEvent
 from strands.models import BedrockModel
 
 from agents.architect.design import DesignError, design, summarize
@@ -28,6 +32,11 @@ from agents.architect.design import DesignError, design, summarize
 MAX_BRIEF_CHARS = 4000
 DEFAULT_REGION = "ap-south-1"
 STATE_KEY = "design"
+RUNS_KEY = "design_runs"
+USAGE_KEY = "architect_usage"
+MAX_DESIGN_RUNS = 1  # one design (up to two Architect model calls) per request
+MAX_MODEL_CALLS = 4  # orchestrator turns per request: call the tool, answer, some slack
+_USAGE_FIELDS = ("input_tokens", "output_tokens", "total_tokens")
 _BRIEF_TAG = re.compile(r"</?\s*brief\s*>", re.IGNORECASE)
 
 SYSTEM_PROMPT = (
@@ -57,10 +66,18 @@ def design_home(brief: str, tool_context: ToolContext) -> dict[str, Any]:
     """
     if not isinstance(brief, str) or not brief.strip() or len(brief) > MAX_BRIEF_CHARS:
         return {"error": f"brief must be 1..{MAX_BRIEF_CHARS} characters"}
+    state = tool_context.agent.state
+    runs = state.get(RUNS_KEY) or 0
+    if runs >= MAX_DESIGN_RUNS:
+        # Whatever the brief says, a request pays for one design at most.
+        return {"error": "a design was already attempted for this brief; reply to the owner now"}
+    state.set(RUNS_KEY, runs + 1)
     try:
         result = design(brief)
     except DesignError as exc:
+        _add_usage(state, exc.usage)
         return {"error": str(exc)}
+    _add_usage(state, result.usage)
     tool_context.agent.state.set(
         STATE_KEY,
         {
@@ -72,6 +89,28 @@ def design_home(brief: str, tool_context: ToolContext) -> dict[str, Any]:
     return {"data_source": result.data_source, **summarize(result.plan_json)}
 
 
+def _add_usage(state: Any, usage: dict[str, int]) -> None:
+    total = dict(state.get(USAGE_KEY) or {})
+    for name in _USAGE_FIELDS:
+        total[name] = total.get(name, 0) + int(usage.get(name, 0))
+    state.set(USAGE_KEY, total)
+
+
+class ModelCallLimit(HookProvider):
+    """Ends the agent's turn once it has made MAX_MODEL_CALLS model calls."""
+
+    def __init__(self, limit: int = MAX_MODEL_CALLS) -> None:
+        self.limit, self.calls = limit, 0
+
+    def register_hooks(self, registry: HookRegistry, **kwargs: Any) -> None:
+        registry.add_callback(BeforeModelCallEvent, self._before_model_call)
+
+    def _before_model_call(self, event: BeforeModelCallEvent) -> None:
+        self.calls += 1
+        if self.calls > self.limit:
+            event.cancel = "model call limit reached"
+
+
 def build_model() -> BedrockModel:
     """The Bedrock model from the environment; the id is never in code."""
     model_id = os.environ.get("ORCHESTRATOR_MODEL_ID", "").strip()
@@ -81,12 +120,17 @@ def build_model() -> BedrockModel:
 
 
 def build_orchestrator(model: Any = None) -> Agent:
-    """A fresh orchestrator (one per request, so no state leaks between owners)."""
+    """A fresh orchestrator: one per request, always.
+
+    The design-run counter lives in the agent's state and the model-call limit in its hook, so
+    reusing an agent across requests would leak state between owners and share their limits.
+    """
     return Agent(
         model=model if model is not None else build_model(),
         system_prompt=SYSTEM_PROMPT,
         tools=[design_home],
         callback_handler=None,
+        hooks=[ModelCallLimit()],
     )
 
 
@@ -102,19 +146,22 @@ def handle(payload: Any, agent_factory: Callable[[], Agent] = build_orchestrator
     fenced = _BRIEF_TAG.sub(" ", brief)
     result = agent(f"<brief>\n{fenced}\n</brief>")
     produced = agent.state.get(STATE_KEY)
-    if not produced:
-        return _error("no_design", "the orchestrator finished without producing a design", True)
-
     usage = result.metrics.accumulated_usage
+    architect = agent.state.get(USAGE_KEY) or {}
+    total_usage = {
+        "input_tokens": usage.get("inputTokens", 0) + architect.get("input_tokens", 0),
+        "output_tokens": usage.get("outputTokens", 0) + architect.get("output_tokens", 0),
+        "total_tokens": usage.get("totalTokens", 0) + architect.get("total_tokens", 0),
+    }
+    if not produced:
+        out = _error("no_design", "the orchestrator finished without producing a design", True)
+        return {**out, "usage": total_usage}  # failed designs cost tokens too
+
     model_config = agent.model.get_config() if hasattr(agent.model, "get_config") else {}
     return {
         "plan_json": produced["plan_json"],
         "data_source": produced["data_source"],
         "reply": str(result).strip(),
-        "usage": {
-            "input_tokens": usage.get("inputTokens", 0),
-            "output_tokens": usage.get("outputTokens", 0),
-            "total_tokens": usage.get("totalTokens", 0),
-        },
+        "usage": total_usage,
         "model_id": str(model_config.get("model_id", "unknown")),
     }

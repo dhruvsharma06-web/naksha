@@ -39,6 +39,7 @@ router = APIRouter()
 
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
 MAX_ACTIVE_BRIEFS = 3  # per user; each brief may start a paid model call
+MAX_ACTIVE_BRIEFS_TOTAL = 10  # all users together: bounds model spend and AgentCore sessions
 BACKSLASH = chr(92)
 
 
@@ -61,9 +62,9 @@ AGENT_ERRORS = {
     "bad_request": ("the design agent could not read the brief", False),
 }
 MAX_PLAN_JSON_BYTES = 1024 * 1024
-# Stage 1 agents only return fixture plans. "model" is accepted once Stage 2 adds real design
-# generation and its checks; until then a plan labelled otherwise is refused.
-ACCEPTED_DATA_SOURCES = frozenset({"fixture"})
+# "fixture": a sample plan (no model configured); "model": laid out by the Architect's model
+# from the brief (S2.1). Either way the plan is validated again before it is stored.
+ACCEPTED_DATA_SOURCES = frozenset({"fixture", "model"})
 
 
 def plan_from_orchestrator(client: AgentClient, brief: str) -> tuple[dict[str, Any], str]:
@@ -218,6 +219,8 @@ async def submit_brief(
         raise not_implemented("voice briefs with the design agent")
     if store.active_jobs(user, "brief") >= MAX_ACTIVE_BRIEFS:
         raise ApiError(429, "limit_reached", "wait for your running designs to finish", True)
+    if store.active_jobs(None, "brief") >= MAX_ACTIVE_BRIEFS_TOTAL:
+        raise ApiError(503, "busy", "too many designs are running; try again in a minute", True)
     key = fixture_key_for_brief(body.text)
     job = store.create_job(user, project.id, "brief")
 
@@ -226,7 +229,7 @@ async def submit_brief(
             plan, source = store.fixtures.plans[key], store.data_source
         else:
             plan, source = plan_from_orchestrator(client, body.text or "")
-        v = store.add_design(project, plan)
+        v = store.add_design(project, plan, source)
         return {"project_id": project.id, "v": v, "data_source": source}
 
     background.add_task(run_job, hub, job, work, stub_delay_s())
@@ -234,8 +237,12 @@ async def submit_brief(
 
 
 @router.get("/projects/{project_id}/designs/{v}")
-async def get_design(project_id: str, v: Version, user: User, store: StoreDep) -> dict[str, Any]:
+async def get_design(
+    project_id: str, v: Version, user: User, store: StoreDep, request: Request
+) -> dict[str, Any]:
     plan = store.design(user, project_id, v)
+    # The plan and the (sample) findings can come from different places; the header says both.
+    request.state.data_sources = {store.design_source(user, project_id, v), store.data_source}
     return {"plan_json": copy.deepcopy(plan), "glb_url": None, "findings": store.findings_for(plan)}
 
 
@@ -251,12 +258,14 @@ async def edit_design(
 ) -> dict[str, str]:
     project = store.project(user, project_id)
     base = store.design(user, project_id, v)
+    base_source = store.design_source(user, project_id, v)
     job = store.create_job(user, project.id, "edit")
 
     def work() -> dict[str, Any]:
-        # No architect agent yet: the new version is an unchanged copy of the base version.
-        new_v = store.add_design(project, base)
-        return {"project_id": project.id, "v": new_v, "data_source": store.data_source}
+        # No edit agent yet (F1.5): the new version is an unchanged copy of the base version,
+        # so it keeps the base version's source.
+        new_v = store.add_design(project, base, base_source)
+        return {"project_id": project.id, "v": new_v, "data_source": base_source}
 
     background.add_task(run_job, hub, job, work, stub_delay_s())
     return {"job_id": job.id}
@@ -380,5 +389,9 @@ async def whatsapp_webhook() -> Response:
 
 
 @router.get("/jobs/{job_id}")
-async def get_job(job_id: str, user: User, store: StoreDep) -> dict[str, Any]:
-    return store.job(user, job_id).view()
+async def get_job(job_id: str, user: User, store: StoreDep, request: Request) -> dict[str, Any]:
+    view = store.job(user, job_id).view()
+    result = view.get("result")
+    if isinstance(result, dict) and result.get("data_source") in ACCEPTED_DATA_SOURCES:
+        request.state.data_sources = {result["data_source"]}
+    return view

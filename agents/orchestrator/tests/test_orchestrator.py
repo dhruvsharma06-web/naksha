@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -107,7 +108,8 @@ def test_no_tool_call_means_no_design():
             "code": "no_design",
             "message": "the orchestrator finished without producing a design",
             "retryable": True,
-        }
+        },
+        "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
     }
 
 
@@ -174,3 +176,87 @@ def test_brief_cannot_break_out_of_its_tags():
     assert text.count("</brief>") == 1
     assert text.startswith("<brief>\n2bhk ")
     assert text.endswith("\n</brief>")
+
+
+# S2.1: the whole real path, both models scripted ------------------------------------------
+
+
+def test_brief_to_model_plan_end_to_end(monkeypatch):
+    import json
+
+    from agents.architect import design as design_module
+    from agents.architect.tests.layouts import g1
+    from agents.common.plan_validator import validate_plan
+
+    bad = g1()
+    bad["floors"][1]["rooms"][0]["x"] = 2.0  # lounge overlaps the stairs: one retry
+    architect = ScriptedModel(
+        [{"text": json.dumps(bad)}, {"text": json.dumps(g1())}], model_id="architect-test"
+    )
+    monkeypatch.setattr(design_module, "model_provider", lambda: architect)
+    _, factory = scripted(
+        {"tool": "design_home", "input": {"brief": "G+1 with puja room"}},
+        {"text": "A two-floor home with a puja room."},
+    )
+    out = handle({"brief": "G+1 with puja room"}, factory)
+    assert out["data_source"] == "model"
+    assert validate_plan(out["plan_json"]).ok
+    assert len(out["plan_json"]["floors"]) == 2
+    assert len(architect.requests) == 2  # first try plus the one retry
+    # 2 orchestrator turns + 2 architect turns, 15 tokens each (ScriptedModel)
+    assert out["usage"]["total_tokens"] == 60
+
+
+def test_model_failure_reaches_the_orchestrator_as_a_tool_error(monkeypatch):
+    import json
+
+    from agents.architect import design as design_module
+    from agents.architect.tests.layouts import two_bhk
+
+    bad = two_bhk()
+    bad["floors"][0]["rooms"][1]["x"] = 4.0
+    architect = ScriptedModel([{"text": json.dumps(bad)}, {"text": json.dumps(bad)}])
+    monkeypatch.setattr(design_module, "model_provider", lambda: architect)
+    model, factory = scripted(
+        {"tool": "design_home", "input": {"brief": "2BHK"}},
+        {"text": "Sorry, the design failed."},
+    )
+    out = handle({"brief": "2BHK"}, factory)
+    assert out["error"]["code"] == "no_design"
+    tool_result = json.dumps(model.requests[1]["messages"])
+    assert "still invalid after 2 attempts" in tool_result
+
+
+# Cost guards (S2.1 review) ------------------------------------------------------------------
+
+
+def test_only_one_design_per_request_whatever_the_model_does(monkeypatch):
+    calls = []
+
+    def counting(brief):
+        calls.append(brief)
+        raise orchestrator.DesignError("plan failed validation", {"total_tokens": 100})
+
+    monkeypatch.setattr(orchestrator, "design", counting)
+    model, factory = scripted(
+        {"tool": "design_home", "input": {"brief": "2bhk"}},
+        {"tool": "design_home", "input": {"brief": "2bhk, try again"}},
+        {"tool": "design_home", "input": {"brief": "2bhk, once more"}},
+        {"text": "Sorry."},
+    )
+    out = handle({"brief": "2bhk"}, factory)
+    assert calls == ["2bhk"]
+    assert out["error"]["code"] == "no_design"
+    assert out["usage"]["total_tokens"] == 4 * 15 + 100  # failed design tokens still counted
+    assert "already attempted" in json.dumps(model.requests[2]["messages"])
+
+
+def test_the_orchestrator_stops_after_its_model_call_limit(monkeypatch):
+    monkeypatch.setattr(
+        orchestrator, "design", lambda brief: (_ for _ in ()).throw(orchestrator.DesignError("x"))
+    )
+    turns = [{"tool": "design_home", "input": {"brief": "2bhk"}}] * 20
+    model, factory = scripted(*turns)
+    out = handle({"brief": "2bhk"}, factory)
+    assert len(model.requests) == orchestrator.MAX_MODEL_CALLS
+    assert out["error"]["code"] == "no_design"

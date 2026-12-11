@@ -81,6 +81,7 @@ class Project:
     owner: str
     plot: dict[str, Any] | None = None
     designs: dict[int, dict[str, Any]] = field(default_factory=dict)
+    design_sources: dict[int, str] = field(default_factory=dict)  # "fixture" or "model"
     photo_count: int = 0
 
     def latest_version(self) -> int:
@@ -124,7 +125,11 @@ class PhotoUpload:
     received_bytes: int | None = None
 
 
+DESIGN_SOURCES = frozenset({"fixture", "model"})
+
+
 class Store:
+    # Where everything except designs comes from (findings, BOQ, care tasks...): samples.
     data_source = "fixture"
 
     def __init__(self, fixtures: Fixtures | None = None) -> None:
@@ -157,8 +162,15 @@ class Store:
             raise not_found("design version")
         return plan
 
-    def add_design(self, project: Project, plan: dict[str, Any]) -> int:
-        """Store a new immutable version. Every write is validated first."""
+    def design_source(self, owner: str, project_id: str, v: int) -> str:
+        """Where design version ``v`` came from: ``fixture`` or ``model``."""
+        self.design(owner, project_id, v)
+        return self.project(owner, project_id).design_sources[v]
+
+    def add_design(self, project: Project, plan: dict[str, Any], data_source: str) -> int:
+        """Store a new immutable version with its source. Every write is validated first."""
+        if data_source not in DESIGN_SOURCES:
+            raise ValueError(f"unknown design source {data_source!r}")
         if len(project.designs) >= MAX_DESIGNS_PER_PROJECT:
             raise ApiError(429, "limit_reached", "too many design versions for this project")
         result = validate_plan(plan)
@@ -171,6 +183,7 @@ class Store:
                 raise ApiError(429, "limit_reached", "too many design versions for this project")
             v = project.latest_version() + 1
             project.designs[v] = stored
+            project.design_sources[v] = data_source
         return v
 
     def latest_design(self, project: Project) -> dict[str, Any] | None:
@@ -196,9 +209,10 @@ class Store:
         self.jobs[job.id] = job
         return job
 
-    def active_jobs(self, owner: str, kind: str) -> int:
+    def active_jobs(self, owner: str | None, kind: str) -> int:
+        """Unfinished jobs of ``kind`` for ``owner``, or for everyone when owner is None."""
         return sum(
-            j.owner == owner and j.kind == kind and j.status not in TERMINAL
+            (owner is None or j.owner == owner) and j.kind == kind and j.status not in TERMINAL
             for j in self.jobs.values()
         )
 
