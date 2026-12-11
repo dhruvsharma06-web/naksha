@@ -14,10 +14,13 @@ Branch: `feat/dhruv-s0-setup` (Dhruv) and `feat/mate-s0-setup` (Teammate). Nothi
 ## Dhruv: S0 to do
 - [x] S0.1 CI in `.github/workflows/ci.yml`: ruff, pytest, schema check, gitleaks (passes locally; gitleaks only runs in CI)
 - [ ] S0.1b Protect `main` on GitHub (needs Dhruv, after first push)
-- [ ] S0.2 AWS: account + IAM users for both, CDK bootstrap, Budgets alarms 50/80/100%, Bedrock model access, check AgentCore + models in ap-south-1 (record in decisions.md)
-- [ ] S0.3 `contracts/openapi.yaml` from CONTRACT.md; review plan.schema.json with the teammate
-- [ ] S0.4 F1.1 plan_json validator (`agents/common/`): schema + no overlapping rooms + every room reachable; tests on both fixture plans
-- [ ] S0.5 Hello-world Strands agent on AgentCore called from FastAPI; record latency and cost
+- [x] S0.2a CDK app in /infra with the NakshaBudget stack (alarms at 50/80/100% actual + 100% forecast); tests + synth pass offline; CI job added
+- [ ] S0.2b Needs Dhruv's AWS account: install AWS CLI, IAM users for both, `cdk bootstrap`, deploy NakshaBudget, Bedrock model access, check AgentCore + models in ap-south-1 (record in decisions.md)
+- [x] S0.3 `contracts/openapi.yaml` from CONTRACT.md, with field-by-field drift tests against CONTRACT.md
+- [ ] S0.3b Review plan.schema.json, the openapi choices and docs/contract-change-requests.md with the teammate → CONTRACT.md v1.1
+- [x] S0.4 F1.1 plan_json validator (`agents/common/plan_validator.py`): schema, ids/levels, geometry, openings, overlaps, reachability, size/number limits; tests on both fixture plans (`fixtures/plan_2bhk.json`, `fixtures/plan_g1_villa.json`)
+- [x] S0.5a Hello-world Strands agent (`agents/orchestrator/hello_agent.py`) on the AgentCore Runtime contract, called from FastAPI (`POST /internal/smoke/hello`, off by default); end-to-end test with a fake model
+- [ ] S0.5b Needs AWS: run with a real Bedrock model, deploy to AgentCore Runtime, record real latency and token cost
 - [x] Python project setup: pyproject.toml + uv (Python 3.12), Makefile; one command: `uv sync --group dev`
 - [ ] Check: teammate clones and runs everything with one command → tag `sync-0`
 

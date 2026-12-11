@@ -1,0 +1,4 @@
+{
+  "app": "node dist/bin/naksha.js",
+  "watch": { "exclude": ["node_modules", "dist", "cdk.out"] }
+}
