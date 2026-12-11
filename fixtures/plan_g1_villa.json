@@ -1,0 +1,99 @@
+{
+  "units": "m",
+  "floors": [
+    {
+      "level": 0,
+      "rooms": [
+        {"id": "g0_living", "type": "living", "polygon": [[0, 0], [6, 0], [6, 6], [0, 6]]},
+        {"id": "g0_kitchen", "type": "kitchen", "polygon": [[6, 0], [10, 0], [10, 4], [6, 4]]},
+        {"id": "g0_stairs", "type": "stairs", "polygon": [[6, 4], [10, 4], [10, 6], [6, 6]]},
+        {"id": "g0_dining", "type": "dining", "polygon": [[0, 6], [4, 6], [4, 12], [0, 12]]},
+        {"id": "g0_guest_bed", "type": "bedroom", "polygon": [[4, 6], [8, 6], [8, 12], [4, 12]]},
+        {"id": "g0_puja", "type": "puja", "polygon": [[8, 6], [10, 6], [10, 9], [8, 9]]},
+        {"id": "g0_toilet", "type": "toilet", "polygon": [[8, 9], [10, 9], [10, 12], [8, 12]]}
+      ],
+      "walls": [
+        {"id": "g0_w_s", "from": [0, 0], "to": [10, 0], "thickness": 0.23},
+        {"id": "g0_w_e", "from": [10, 0], "to": [10, 12], "thickness": 0.23},
+        {"id": "g0_w_n", "from": [10, 12], "to": [0, 12], "thickness": 0.23},
+        {"id": "g0_w_w", "from": [0, 12], "to": [0, 0], "thickness": 0.23},
+        {"id": "g0_w_living_kitchen", "from": [6, 0], "to": [6, 4], "thickness": 0.115},
+        {"id": "g0_w_kitchen_stairs", "from": [6, 4], "to": [10, 4], "thickness": 0.115},
+        {"id": "g0_w_mid", "from": [4, 6], "to": [10, 6], "thickness": 0.115},
+        {"id": "g0_w_dining_bed", "from": [4, 6], "to": [4, 12], "thickness": 0.115},
+        {"id": "g0_w_bed_east", "from": [8, 6], "to": [8, 12], "thickness": 0.115},
+        {"id": "g0_w_puja_toilet", "from": [8, 9], "to": [10, 9], "thickness": 0.115}
+      ],
+      "openings": [
+        {"id": "g0_d_entrance", "wall": "g0_w_s", "type": "door", "offset": 2.5, "width": 1.2, "sill": 0, "head": 2.1},
+        {"id": "g0_win_kitchen", "wall": "g0_w_s", "type": "window", "offset": 7.5, "width": 1.2, "sill": 0.9, "head": 2.1},
+        {"id": "g0_win_dining", "wall": "g0_w_w", "type": "window", "offset": 1.5, "width": 1.5, "sill": 0.9, "head": 2.1},
+        {"id": "g0_win_bed", "wall": "g0_w_n", "type": "window", "offset": 3.5, "width": 1.5, "sill": 0.9, "head": 2.1},
+        {"id": "g0_win_living", "wall": "g0_w_w", "type": "window", "offset": 8, "width": 1.5, "sill": 0.9, "head": 2.1},
+        {"id": "g0_d_kitchen", "wall": "g0_w_living_kitchen", "type": "door", "offset": 1.5, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "g0_d_guest_bed", "wall": "g0_w_mid", "type": "door", "offset": 0.5, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "g0_d_puja", "wall": "g0_w_mid", "type": "door", "offset": 4.6, "width": 0.8, "sill": 0, "head": 2.1},
+        {"id": "g0_d_toilet", "wall": "g0_w_bed_east", "type": "door", "offset": 4, "width": 0.75, "sill": 0, "head": 2.1}
+      ],
+      "columns": [
+        {"id": "g0_c1", "at": [0, 0], "size": [0.23, 0.38]},
+        {"id": "g0_c2", "at": [6, 0], "size": [0.23, 0.38]},
+        {"id": "g0_c3", "at": [10, 0], "size": [0.23, 0.38]},
+        {"id": "g0_c4", "at": [6, 4], "size": [0.23, 0.38]},
+        {"id": "g0_c5", "at": [10, 4], "size": [0.23, 0.38]},
+        {"id": "g0_c6", "at": [0, 6], "size": [0.23, 0.38]},
+        {"id": "g0_c7", "at": [4, 6], "size": [0.23, 0.38]},
+        {"id": "g0_c8", "at": [10, 6], "size": [0.23, 0.38]},
+        {"id": "g0_c9", "at": [0, 12], "size": [0.23, 0.38]},
+        {"id": "g0_c10", "at": [4, 12], "size": [0.23, 0.38]},
+        {"id": "g0_c11", "at": [8, 12], "size": [0.23, 0.38]},
+        {"id": "g0_c12", "at": [10, 12], "size": [0.23, 0.38]}
+      ]
+    },
+    {
+      "level": 1,
+      "rooms": [
+        {"id": "g1_lounge", "type": "family_lounge", "polygon": [[0, 0], [6, 0], [6, 6], [0, 6]]},
+        {"id": "g1_master_bed", "type": "bedroom", "polygon": [[6, 0], [10, 0], [10, 4], [6, 4]]},
+        {"id": "g1_stairs", "type": "stairs", "polygon": [[6, 4], [10, 4], [10, 6], [6, 6]]},
+        {"id": "g1_bed2", "type": "bedroom", "polygon": [[0, 6], [6, 6], [6, 12], [0, 12]]},
+        {"id": "g1_bed3", "type": "bedroom", "polygon": [[6, 6], [10, 6], [10, 10], [6, 10]]},
+        {"id": "g1_toilet", "type": "toilet", "polygon": [[6, 10], [10, 10], [10, 12], [6, 12]]}
+      ],
+      "walls": [
+        {"id": "g1_w_s", "from": [0, 0], "to": [10, 0], "thickness": 0.23},
+        {"id": "g1_w_e", "from": [10, 0], "to": [10, 12], "thickness": 0.23},
+        {"id": "g1_w_n", "from": [10, 12], "to": [0, 12], "thickness": 0.23},
+        {"id": "g1_w_w", "from": [0, 12], "to": [0, 0], "thickness": 0.23},
+        {"id": "g1_w_lounge_master", "from": [6, 0], "to": [6, 4], "thickness": 0.115},
+        {"id": "g1_w_master_stairs", "from": [6, 4], "to": [10, 4], "thickness": 0.115},
+        {"id": "g1_w_mid", "from": [0, 6], "to": [10, 6], "thickness": 0.115},
+        {"id": "g1_w_bed2_east", "from": [6, 6], "to": [6, 12], "thickness": 0.115},
+        {"id": "g1_w_bed3_toilet", "from": [6, 10], "to": [10, 10], "thickness": 0.115}
+      ],
+      "openings": [
+        {"id": "g1_win_lounge", "wall": "g1_w_s", "type": "window", "offset": 2, "width": 1.8, "sill": 0.9, "head": 2.1},
+        {"id": "g1_win_master", "wall": "g1_w_s", "type": "window", "offset": 7.5, "width": 1.2, "sill": 0.9, "head": 2.1},
+        {"id": "g1_win_bed3", "wall": "g1_w_e", "type": "window", "offset": 7, "width": 1.5, "sill": 0.9, "head": 2.1},
+        {"id": "g1_win_bed2", "wall": "g1_w_w", "type": "window", "offset": 1.5, "width": 1.5, "sill": 0.9, "head": 2.1},
+        {"id": "g1_d_master", "wall": "g1_w_lounge_master", "type": "door", "offset": 1.5, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "g1_d_bed2", "wall": "g1_w_mid", "type": "door", "offset": 2, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "g1_d_bed3", "wall": "g1_w_mid", "type": "door", "offset": 7, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "g1_d_toilet", "wall": "g1_w_bed3_toilet", "type": "door", "offset": 0.5, "width": 0.75, "sill": 0, "head": 2.1}
+      ],
+      "columns": [
+        {"id": "g1_c1", "at": [0, 0], "size": [0.23, 0.38]},
+        {"id": "g1_c2", "at": [6, 0], "size": [0.23, 0.38]},
+        {"id": "g1_c3", "at": [10, 0], "size": [0.23, 0.38]},
+        {"id": "g1_c4", "at": [6, 4], "size": [0.23, 0.38]},
+        {"id": "g1_c5", "at": [10, 4], "size": [0.23, 0.38]},
+        {"id": "g1_c6", "at": [0, 6], "size": [0.23, 0.38]},
+        {"id": "g1_c7", "at": [6, 6], "size": [0.23, 0.38]},
+        {"id": "g1_c8", "at": [10, 6], "size": [0.23, 0.38]},
+        {"id": "g1_c9", "at": [0, 12], "size": [0.23, 0.38]},
+        {"id": "g1_c10", "at": [6, 12], "size": [0.23, 0.38]},
+        {"id": "g1_c11", "at": [10, 12], "size": [0.23, 0.38]}
+      ]
+    }
+  ]
+}

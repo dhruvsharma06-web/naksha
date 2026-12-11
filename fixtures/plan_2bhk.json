@@ -1,0 +1,54 @@
+{
+  "units": "m",
+  "floors": [
+    {
+      "level": 0,
+      "rooms": [
+        {"id": "f0_living", "type": "living", "polygon": [[0, 0], [5, 0], [5, 5], [0, 5]]},
+        {"id": "f0_kitchen", "type": "kitchen", "polygon": [[5, 0], [9, 0], [9, 5], [5, 5]]},
+        {"id": "f0_passage", "type": "passage", "polygon": [[0, 5], [9, 5], [9, 6.2], [0, 6.2]]},
+        {"id": "f0_bed1", "type": "bedroom", "polygon": [[0, 6.2], [4, 6.2], [4, 11], [0, 11]]},
+        {"id": "f0_toilet", "type": "toilet", "polygon": [[4, 6.2], [5.6, 6.2], [5.6, 9], [4, 9]]},
+        {"id": "f0_store", "type": "store", "polygon": [[4, 9], [5.6, 9], [5.6, 11], [4, 11]]},
+        {"id": "f0_bed2", "type": "bedroom", "polygon": [[5.6, 6.2], [9, 6.2], [9, 11], [5.6, 11]]}
+      ],
+      "walls": [
+        {"id": "f0_w_s", "from": [0, 0], "to": [9, 0], "thickness": 0.23},
+        {"id": "f0_w_e", "from": [9, 0], "to": [9, 11], "thickness": 0.23},
+        {"id": "f0_w_n", "from": [9, 11], "to": [0, 11], "thickness": 0.23},
+        {"id": "f0_w_w", "from": [0, 11], "to": [0, 0], "thickness": 0.23},
+        {"id": "f0_w_living_kitchen", "from": [5, 0], "to": [5, 5], "thickness": 0.115},
+        {"id": "f0_w_front_passage", "from": [0, 5], "to": [9, 5], "thickness": 0.115},
+        {"id": "f0_w_passage_rear", "from": [0, 6.2], "to": [9, 6.2], "thickness": 0.115},
+        {"id": "f0_w_bed1_toilet", "from": [4, 6.2], "to": [4, 11], "thickness": 0.115},
+        {"id": "f0_w_toilet_bed2", "from": [5.6, 6.2], "to": [5.6, 11], "thickness": 0.115},
+        {"id": "f0_w_toilet_store", "from": [4, 9], "to": [5.6, 9], "thickness": 0.115}
+      ],
+      "openings": [
+        {"id": "f0_d_entrance", "wall": "f0_w_s", "type": "door", "offset": 1.5, "width": 1.0, "sill": 0, "head": 2.1},
+        {"id": "f0_win_kitchen", "wall": "f0_w_s", "type": "window", "offset": 6.5, "width": 1.2, "sill": 0.9, "head": 2.1},
+        {"id": "f0_win_bed2", "wall": "f0_w_e", "type": "window", "offset": 7.5, "width": 1.5, "sill": 0.9, "head": 2.1},
+        {"id": "f0_win_bed1", "wall": "f0_w_n", "type": "window", "offset": 6.5, "width": 1.5, "sill": 0.9, "head": 2.1},
+        {"id": "f0_win_living", "wall": "f0_w_w", "type": "window", "offset": 8, "width": 1.5, "sill": 0.9, "head": 2.1},
+        {"id": "f0_d_kitchen", "wall": "f0_w_living_kitchen", "type": "door", "offset": 3.5, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "f0_d_passage", "wall": "f0_w_front_passage", "type": "door", "offset": 3.8, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "f0_d_bed1", "wall": "f0_w_passage_rear", "type": "door", "offset": 2.8, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "f0_d_toilet", "wall": "f0_w_passage_rear", "type": "door", "offset": 4.3, "width": 0.75, "sill": 0, "head": 2.1},
+        {"id": "f0_d_bed2", "wall": "f0_w_passage_rear", "type": "door", "offset": 6.5, "width": 0.9, "sill": 0, "head": 2.1},
+        {"id": "f0_d_store", "wall": "f0_w_toilet_bed2", "type": "door", "offset": 3.5, "width": 0.8, "sill": 0, "head": 2.1}
+      ],
+      "columns": [
+        {"id": "f0_c1", "at": [0, 0], "size": [0.23, 0.38]},
+        {"id": "f0_c2", "at": [5, 0], "size": [0.23, 0.38]},
+        {"id": "f0_c3", "at": [9, 0], "size": [0.23, 0.38]},
+        {"id": "f0_c4", "at": [5, 5], "size": [0.23, 0.38]},
+        {"id": "f0_c5", "at": [0, 6.2], "size": [0.23, 0.38]},
+        {"id": "f0_c6", "at": [9, 6.2], "size": [0.23, 0.38]},
+        {"id": "f0_c7", "at": [0, 11], "size": [0.23, 0.38]},
+        {"id": "f0_c8", "at": [4, 11], "size": [0.23, 0.38]},
+        {"id": "f0_c9", "at": [5.6, 11], "size": [0.23, 0.38]},
+        {"id": "f0_c10", "at": [9, 11], "size": [0.23, 0.38]}
+      ]
+    }
+  ]
+}

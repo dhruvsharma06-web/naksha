@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded PR runs are cancelled; every run on main finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout runs a SHA-1 `git init` and cannot fetch this SHA-256 repo.
+      # The fetch is unauthenticated, which works while the repo is public.
+      - name: Check out (SHA-256 repo)
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          git fetch -q --no-tags --depth=1 origin "$SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SHA"
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked --group dev
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout runs a SHA-1 `git init` and cannot fetch this SHA-256 repo.
+      # The fetch is unauthenticated, which works while the repo is public.
+      - name: Check out (SHA-256 repo)
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          git fetch -q --no-tags --depth=1 origin "$SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SHA"
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked --group dev
+      - run: uv run pytest
+
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout runs a SHA-1 `git init` and cannot fetch this SHA-256 repo.
+      # The fetch is unauthenticated, which works while the repo is public.
+      - name: Check out (SHA-256 repo)
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          git fetch -q --no-tags --depth=1 origin "$SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SHA"
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked --group dev
+      - run: uv run python contracts/check_schemas.py
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout runs a SHA-1 `git init` and cannot fetch this SHA-256 repo.
+      # The fetch is unauthenticated, which works while the repo is public.
+      - name: Check out (SHA-256 repo)
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          git fetch -q --no-tags origin "$SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SHA"
+      - name: gitleaks
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" \
+            zricethezav/gitleaks:v8.30.1 \
+            detect --source /repo --redact --verbose 2>&1 | tee gitleaks.log
+          # A scan that read no commits (e.g. git in the image cannot read SHA-256) must fail.
+          grep -Eq "[1-9][0-9]* commits scanned" gitleaks.log
+
+  infra:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      # actions/checkout runs a SHA-1 `git init` and cannot fetch this SHA-256 repo.
+      # The fetch is unauthenticated, which works while the repo is public.
+      - name: Check out (SHA-256 repo)
+        working-directory: ${{ github.workspace }}
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          git fetch -q --no-tags --depth=1 origin "$SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SHA"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx cdk synth -c budgetEmail=ci@example.com -c monthlyBudgetUsd=100
