@@ -2,8 +2,8 @@
 
 Contract endpoints (contracts/openapi.yaml) live in api/routes.py and the job WebSocket in
 api/ws.py. In Stage 1 they are served from fixtures; every such response carries the header
-``X-Naksha-Data-Source: fixture``. They answer 401 unless ``NAKSHA_DEV_AUTH=1`` (see api/auth.py)
-until Cognito sign-in is wired.
+``X-Naksha-Data-Source: fixture``. They need a Cognito ID token, or a
+``dev-<user>`` token in local development (see api/auth.py).
 
 Operational endpoints:
 - ``GET /health``: liveness for the load balancer.

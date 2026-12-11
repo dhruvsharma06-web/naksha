@@ -15,7 +15,9 @@ Server -> client:
     {"error": {code, message, retryable}, "topic"?: ...}  a refused frame; the socket stays open
 
 The token goes in a frame rather than the URL so it does not end up in access logs. A bad or
-missing auth frame closes the socket with code 4401. Jobs of other users answer not_found.
+missing auth frame closes the socket with code 4401, and so does the token expiring: a socket
+lives until its token's expiry, and at most one hour; the client then reconnects with a fresh
+token. Jobs of other users answer not_found.
 Binary frames close with 1003, frames over 4096 characters with 1009, and connections over the
 caps (500 in total, 10 per user) with 4429.
 """
@@ -26,12 +28,13 @@ import asyncio
 import contextlib
 import json
 import logging
+import time
 from typing import Any
 
 import anyio
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from api.auth import user_from_token
+from api.auth import Session, session_from_token
 from api.errors import ApiError, error_body
 from api.jobs import QUEUE_SIZE, JobHub
 from api.store import Store
@@ -45,6 +48,7 @@ MAX_FRAME_CHARS = 4096
 MAX_SUBSCRIPTIONS = 100
 MAX_CONNECTIONS = 500
 MAX_CONNECTIONS_PER_USER = 10
+MAX_SESSION_S = 3600.0
 CLOSE_UNAUTHORIZED = 4401
 CLOSE_TOO_MANY = 4429
 CLOSE_UNSUPPORTED = 1003
@@ -106,16 +110,17 @@ async def job_updates(websocket: WebSocket) -> None:
     user: str | None = None
     try:
         await websocket.accept()
-        user = await _authenticate(websocket)
-        if user is None:
+        session = await _authenticate(websocket)
+        if session is None:
             return
+        user = session.user
         if conns.per_user.get(user, 0) >= MAX_CONNECTIONS_PER_USER:
             await _send(websocket, _error("limit_reached", "too many open sockets for this user"))
             await _close(websocket, CLOSE_TOO_MANY)
             user = None
             return
         conns.per_user[user] = conns.per_user.get(user, 0) + 1
-        await _serve(websocket, user, store, hub)
+        await _serve(websocket, session, store, hub)
     finally:
         conns.total -= 1
         if user is not None:
@@ -124,8 +129,8 @@ async def job_updates(websocket: WebSocket) -> None:
                 del conns.per_user[user]
 
 
-async def _authenticate(websocket: WebSocket) -> str | None:
-    """The user from the first frame, or None after closing the socket."""
+async def _authenticate(websocket: WebSocket) -> Session | None:
+    """The session from the first frame, or None after closing the socket."""
     try:
         frame = await asyncio.wait_for(_receive_text(websocket), AUTH_TIMEOUT_S)
     except (TimeoutError, _Closed, WebSocketDisconnect):
@@ -136,17 +141,28 @@ async def _authenticate(websocket: WebSocket) -> str | None:
         if message is None or message.get("action") != "auth":
             raise ApiError(401, "unauthorized", "first frame must be an auth frame")
         token = message.get("token")
-        user = user_from_token(token if isinstance(token, str) else None)
+        # Off the event loop: verifying may fetch the pool's keys over the network.
+        session = await asyncio.to_thread(
+            session_from_token, token if isinstance(token, str) else None
+        )
     except ApiError as exc:
         await _send(websocket, {"error": exc.body()})
         await _close(websocket, CLOSE_UNAUTHORIZED)
         return None
     if not await _send(websocket, {"ack": "auth"}):
         return None
-    return user
+    return session
 
 
-async def _serve(websocket: WebSocket, user: str, store: Store, hub: JobHub) -> None:
+def _session_seconds(session: Session) -> float:
+    """How long the socket may stay open: until the token expires, and at most MAX_SESSION_S."""
+    if session.expires_at is None:
+        return MAX_SESSION_S
+    return min(MAX_SESSION_S, session.expires_at - time.time())
+
+
+async def _serve(websocket: WebSocket, session: Session, store: Store, hub: JobHub) -> None:
+    user = session.user
     outbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=QUEUE_SIZE)
     subscribed: set[str] = set()
     close_code: int | None = None
@@ -180,9 +196,12 @@ async def _serve(websocket: WebSocket, user: str, store: Store, hub: JobHub) -> 
             scope.cancel()
 
     try:
-        async with anyio.create_task_group() as group:
-            group.start_soon(reader, group.cancel_scope)
-            group.start_soon(writer, group.cancel_scope)
+        with anyio.move_on_after(max(0.0, _session_seconds(session))) as session_timer:
+            async with anyio.create_task_group() as group:
+                group.start_soon(reader, group.cancel_scope)
+                group.start_soon(writer, group.cancel_scope)
+        if session_timer.cancelled_caught:
+            close_code = CLOSE_UNAUTHORIZED  # token expired: reconnect with a fresh one
         if close_code is not None:
             await _close(websocket, close_code)
     finally:

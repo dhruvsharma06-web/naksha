@@ -23,7 +23,7 @@ NAKSHA_DEV_AUTH=1 NAKSHA_CORS_ORIGINS=http://localhost:3000 uv run uvicorn api.m
 TOKEN=dev-alice   # local dev token, see api/auth.py
 curl -X POST localhost:8000/projects -H "Authorization: Bearer $TOKEN"
 ```
-`dev-<name>` tokens only work with `NAKSHA_DEV_AUTH=1`; never set it in a deployed environment. Job updates: WebSocket `/ws` (protocol in `api/ws.py`).
+`dev-<name>` tokens only work with `NAKSHA_DEV_AUTH=1` and are ignored in deployed environments. Real sign-in: set `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` (outputs of the `NakshaAuth` stack) and send a Cognito ID token. Job updates: WebSocket `/ws` (protocol in `api/ws.py`).
 
 Run the orchestrator agent and point the API at it (needs AWS credentials with Bedrock access):
 ```

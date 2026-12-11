@@ -44,9 +44,12 @@ PLOT = {"polygon_geojson": SQUARE, "facing": "east", "road_sides": ["east"]}
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setenv("NAKSHA_DEV_AUTH", "1")
+    monkeypatch.setenv("NAKSHA_ENV", "test")
     monkeypatch.setenv("NAKSHA_STUB_JOB_DELAY_S", "0")
     monkeypatch.delenv("ORCHESTRATOR_RUNTIME_ARN", raising=False)
     monkeypatch.delenv("ORCHESTRATOR_URL", raising=False)
+    monkeypatch.delenv("COGNITO_USER_POOL_ID", raising=False)
+    monkeypatch.delenv("COGNITO_CLIENT_ID", raising=False)
     main.app.state.store = Store()
     main.app.state.hub = JobHub()
     main.app.state.ws_connections = Connections()
@@ -127,7 +130,7 @@ def test_everything_is_401_when_dev_auth_is_off(client, monkeypatch):
     monkeypatch.delenv("NAKSHA_DEV_AUTH")
     resp = client.post("/projects", headers=A)
     assert resp.status_code == 401
-    assert resp.json()["error"]["message"] == "sign-in is not configured on this server"
+    assert resp.json()["error"]["message"] == "missing or invalid bearer token"
 
 
 def test_auth_is_checked_before_the_body(client):
@@ -639,7 +642,9 @@ def test_dev_auth_is_ignored_when_deployed(client, monkeypatch, marker):
     assert client.post("/projects", headers=A).status_code == 401
 
 
-@pytest.mark.parametrize(("env", "status"), [("prod", 401), ("staging", 401), ("local", 200)])
+@pytest.mark.parametrize(
+    ("env", "status"), [("prod", 401), ("staging", 401), ("", 401), ("local", 200), ("TEST", 200)]
+)
 def test_dev_auth_follows_naksha_env(client, monkeypatch, env, status):
     monkeypatch.setenv("NAKSHA_ENV", env)
     assert client.post("/projects", headers=A).status_code == status
@@ -731,6 +736,7 @@ def test_unexpected_errors_use_the_contract_shape(monkeypatch):
         raise RuntimeError("secret internals")
 
     monkeypatch.setenv("NAKSHA_DEV_AUTH", "1")
+    monkeypatch.setenv("NAKSHA_ENV", "test")
     monkeypatch.setattr(main.app.state, "store", Store())
     monkeypatch.setattr(Store, "create_project", broken)
     with TestClient(main.app, raise_server_exceptions=False) as c:
