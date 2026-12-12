@@ -83,6 +83,7 @@ class Project:
     designs: dict[int, dict[str, Any]] = field(default_factory=dict)
     design_sources: dict[int, str] = field(default_factory=dict)  # "fixture" or "model"
     photo_count: int = 0
+    pending_brief: str | None = None  # a brief waiting for answers to follow-up questions
 
     def latest_version(self) -> int:
         return max(self.designs, default=0)

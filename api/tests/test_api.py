@@ -197,6 +197,7 @@ def test_local_client_reports_connection_failure():
 def test_local_client_rejects_non_object_json():
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):  # noqa: N802 - http.server API
+            self.rfile.read(int(self.headers["Content-Length"]))  # read it, or Windows resets
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"[1, 2]")

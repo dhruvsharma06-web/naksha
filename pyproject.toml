@@ -30,6 +30,7 @@ package = false
 testpaths = ["contracts/tests", "agents", "api"]
 pythonpath = ["."]
 addopts = "-q"
+markers = ["questions: run brief jobs with the real follow-up question step (CR-20)"]
 
 [tool.ruff]
 target-version = "py312"

@@ -18,6 +18,7 @@ import uvicorn
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from agents.architect import facts
 from agents.common.testing import ScriptedModel
 from agents.orchestrator import app as orchestrator_app
 from agents.orchestrator.orchestrator import build_orchestrator
@@ -39,6 +40,14 @@ SQUARE = {
     "coordinates": [[[77.0, 12.0], [77.001, 12.0], [77.001, 12.001], [77.0, 12.001], [77.0, 12.0]]],
 }
 PLOT = {"polygon_geojson": SQUARE, "facing": "east", "road_sides": ["east"]}
+
+
+@pytest.fixture(autouse=True)
+def _questions_step(request, monkeypatch):
+    """Older tests send short briefs and expect a design; the question step (CR-20) is off for
+    them. Tests marked ``questions`` run it for real."""
+    if request.node.get_closest_marker("questions") is None:
+        monkeypatch.setattr(routes, "questions_for", lambda brief: [])
 
 
 @pytest.fixture
@@ -1110,3 +1119,162 @@ def test_walking_skeleton_api_to_orchestrator_runtime(client, monkeypatch):
     design = client.get(f"/projects/{pid}/designs/1", headers=A).json()
     assert design["plan_json"] == load_fixture("plan_g1_villa.json")
     assert model.requests[0]["tools"] == ["design_home"]
+
+
+# Follow-up questions (S2.2, CR-20) -----------------------------------------------------------
+
+FULL_BRIEF = "2BHK, ground floor only, 30x40 ft plot, east facing, with car parking"
+
+
+def post_brief(client, pid, body):
+    resp = client.post(f"/projects/{pid}/brief", json=body, headers=A)
+    job_id = checked(resp, "/projects/{id}/brief", "post", 202)["job_id"]
+    return finished_job(client, job_id)
+
+
+@pytest.mark.questions
+def test_a_complete_brief_is_designed_straight_away(client):
+    pid = new_project(client)
+    job = post_brief(client, pid, {"text": FULL_BRIEF})
+    assert job["result"] == {"project_id": pid, "v": 1, "data_source": "fixture"}
+
+
+@pytest.mark.questions
+def test_missing_facts_come_back_as_fixed_questions(client):
+    pid = new_project(client)
+    job = post_brief(client, pid, {"text": "A nice home for my parents"})
+    assert job["status"] == "done"
+    result = job["result"]
+    assert set(result) == {"project_id", "questions"}  # no design version yet
+    assert [q["id"] for q in result["questions"]] == [
+        "plot_size",
+        "floors",
+        "bedrooms",
+        "facing",
+        "parking",
+    ]
+    assert result["questions"][0]["text"] == facts.QUESTIONS[0].text
+    assert main.app.state.store.projects[pid].designs == {}
+
+
+@pytest.mark.questions
+def test_only_the_missing_facts_are_asked(client):
+    pid = new_project(client)
+    job = post_brief(client, pid, {"text": "3BHK G+1 on a 30x50 plot with parking"})
+    assert [q["id"] for q in job["result"]["questions"]] == ["facing"]
+
+
+@pytest.mark.questions
+def test_answers_complete_the_waiting_brief_and_design_goes_ahead(client, monkeypatch):
+    seen = []
+    real_key = routes.fixture_key_for_brief
+
+    def spy(brief):
+        seen.append(brief)
+        return real_key(brief)
+
+    monkeypatch.setattr(routes, "fixture_key_for_brief", spy)
+    pid = new_project(client)
+    post_brief(client, pid, {"text": "A home for my family"})
+    answers = {"plot_size": "30 x 40 ft", "floors": "G+1", "bedrooms": "3"}
+    job = post_brief(client, pid, {"answers": answers})
+    assert job["result"]["v"] == 1
+    assert seen[-1] == (
+        "A home for my family\n\nOwner's answers to follow-up questions:\n"
+        "- Plot size: 30 x 40 ft\n- Floors: G+1\n- Bedrooms: 3"
+    )
+    assert main.app.state.store.projects[pid].pending_brief is None
+    design = client.get(f"/projects/{pid}/designs/1", headers=A).json()
+    assert len(design["plan_json"]["floors"]) == 2  # "G+1" from the answers was used
+
+
+@pytest.mark.questions
+def test_answers_are_asked_for_once_only(client):
+    pid = new_project(client)
+    post_brief(client, pid, {"text": "A home"})
+    job = post_brief(client, pid, {"answers": {"bedrooms": "2"}})  # still vague, design anyway
+    assert job["result"]["v"] == 1
+
+
+@pytest.mark.questions
+def test_answers_with_new_text_replace_the_waiting_brief(client, monkeypatch):
+    seen = []
+    monkeypatch.setattr(routes, "fixture_key_for_brief", lambda b: seen.append(b) or "2bhk")
+    pid = new_project(client)
+    post_brief(client, pid, {"text": "A home"})
+    post_brief(client, pid, {"text": "A small home", "answers": {"bedrooms": "2"}})
+    assert seen[-1].startswith("A small home\n\n")
+
+
+def test_answers_without_a_waiting_brief_are_refused(client):
+    pid = new_project(client)
+    resp = client.post(f"/projects/{pid}/brief", json={"answers": {"bedrooms": "2"}}, headers=A)
+    assert resp.status_code == 409
+    assert resp.json()["error"]["code"] == "no_pending_brief"
+    assert not main.app.state.store.jobs
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        {},
+        {"budget": "50 lakh"},
+        {"bedrooms": ""},
+        {"bedrooms": "   "},
+        {"bedrooms": "x" * 201},
+        {"bedrooms": 2},
+        {"bedrooms": None},
+        {f"q{i}": "a" for i in range(6)},
+    ],
+)
+def test_bad_answers_are_refused(client, answers):
+    pid = new_project(client)
+    resp = client.post(f"/projects/{pid}/brief", json={"text": "x", "answers": answers}, headers=A)
+    assert resp.status_code == 422
+
+
+def test_answers_null_is_refused(client):
+    pid = new_project(client)
+    resp = client.post(f"/projects/{pid}/brief", json={"text": "x", "answers": None}, headers=A)
+    assert resp.status_code == 422
+
+
+@pytest.mark.questions
+def test_questions_with_the_orchestrator_never_call_it(client, monkeypatch):
+    fake = FakeOrchestrator({"plan_json": load_fixture("plan_2bhk.json"), "data_source": "model"})
+    monkeypatch.setattr(routes, "orchestrator_client_provider", lambda: fake)
+    pid = new_project(client)
+    job = post_brief(client, pid, {"text": "A home"})
+    assert "questions" in job["result"]
+    assert fake.payloads == []  # no model spend before the facts are in
+    resp = client.post(
+        f"/projects/{pid}/brief",
+        json={"answers": {"plot_size": "30x40", "floors": "G", "bedrooms": "2"}},
+        headers=A,
+    )
+    finished_job(client, resp.json()["job_id"], source="model")
+    assert fake.payloads[0]["brief"].startswith("A home\n\nOwner's answers")
+
+
+@pytest.mark.questions
+def test_a_second_answer_post_cannot_reuse_the_waiting_brief(client):
+    pid = new_project(client)
+    post_brief(client, pid, {"text": "A home"})
+    first = client.post(f"/projects/{pid}/brief", json={"answers": {"bedrooms": "2"}}, headers=A)
+    second = client.post(f"/projects/{pid}/brief", json={"answers": {"bedrooms": "3"}}, headers=A)
+    assert first.status_code == 202
+    assert second.status_code == 409  # settled at submit time, not when the job runs
+
+
+@pytest.mark.questions
+def test_a_new_complete_brief_replaces_a_waiting_one(client):
+    pid = new_project(client)
+    post_brief(client, pid, {"text": "A home"})
+    post_brief(client, pid, {"text": FULL_BRIEF})
+    resp = client.post(f"/projects/{pid}/brief", json={"answers": {"bedrooms": "2"}}, headers=A)
+    assert resp.status_code == 409
+
+
+@pytest.mark.questions
+def test_the_question_step_is_the_real_one_when_marked():
+    assert routes.questions_for is facts.questions_for

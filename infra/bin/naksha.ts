@@ -1,4 +1,5 @@
 import { App } from "aws-cdk-lib";
+import { AgentsStack } from "../lib/agents-stack";
 import { AuthStack } from "../lib/auth-stack";
 import { BudgetStack } from "../lib/budget-stack";
 
@@ -14,3 +15,16 @@ new BudgetStack(app, "NakshaBudget", {
 });
 
 new AuthStack(app, "NakshaAuth", { stackName: "NakshaAuth", env });
+
+// S1.2b: deployed only when both Bedrock model ids are given, e.g.
+//   -c orchestratorModelId=<id> -c architectModelId=<id>
+const orchestratorModelId = app.node.tryGetContext("orchestratorModelId");
+const architectModelId = app.node.tryGetContext("architectModelId");
+if (orchestratorModelId || architectModelId) {
+  new AgentsStack(app, "NakshaAgents", {
+    stackName: "NakshaAgents",
+    env,
+    orchestratorModelId,
+    architectModelId,
+  });
+}

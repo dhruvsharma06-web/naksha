@@ -29,7 +29,7 @@ from strands.models import BedrockModel
 
 from agents.architect.design import DesignError, design, summarize
 
-MAX_BRIEF_CHARS = 4000
+MAX_BRIEF_CHARS = 6000  # 4000 from the owner plus answers to follow-up questions (CR-20)
 DEFAULT_REGION = "ap-south-1"
 STATE_KEY = "design"
 RUNS_KEY = "design_runs"

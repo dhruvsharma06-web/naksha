@@ -124,7 +124,15 @@ def test_each_request_gets_a_fresh_agent():
 
 @pytest.mark.parametrize(
     "payload",
-    [None, [], {}, {"brief": ""}, {"brief": "  "}, {"brief": 5}, {"brief": "x" * 4001}],
+    [
+        None,
+        [],
+        {},
+        {"brief": ""},
+        {"brief": "  "},
+        {"brief": 5},
+        {"brief": "x" * (MAX_BRIEF_CHARS + 1)},
+    ],
 )
 def test_bad_payloads_never_reach_the_model(payload):
     def must_not_build():

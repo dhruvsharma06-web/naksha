@@ -26,6 +26,13 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Path, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, Strict, field_validator, model_validator
 from shapely.geometry import Polygon
 
+from agents.architect.facts import (
+    MAX_ANSWER_CHARS,
+    MAX_QUESTIONS,
+    QUESTION_IDS,
+    brief_with_answers,
+    questions_for,
+)
 from agents.common.fixture_plans import fixture_key_for_brief
 from api.agent_client import AgentCallError, AgentClient, AgentCoreClient, LocalAgentClient
 from api.auth import current_user
@@ -114,20 +121,34 @@ class _Strict(BaseModel):
 class BriefIn(_Strict):
     text: str | None = Field(default=None, min_length=1, max_length=4000)
     audio_s3_key: str | None = Field(default=None, min_length=1, max_length=1024)
+    # CR-20: answers to the follow-up questions of this project's waiting brief.
+    answers: dict[str, str] | None = Field(default=None, min_length=1, max_length=MAX_QUESTIONS)
 
     @model_validator(mode="before")
     @classmethod
     def _no_nulls(cls, data: Any) -> Any:
         if isinstance(data, dict):
-            for key in ("text", "audio_s3_key"):
+            for key in ("text", "audio_s3_key", "answers"):
                 if key in data and data[key] is None:
-                    raise ValueError(f"{key} must be a string")
+                    raise ValueError(f"{key} must be given as a value, not null")
         return data
+
+    @field_validator("answers")
+    @classmethod
+    def _known_answers(cls, answers: dict[str, str] | None) -> dict[str, str] | None:
+        if answers is None:
+            return None
+        for qid, answer in answers.items():
+            if qid not in QUESTION_IDS:
+                raise ValueError(f"unknown question id {qid[:40]!r}")
+            if not 1 <= len(answer) <= MAX_ANSWER_CHARS or not answer.strip():
+                raise ValueError(f"answers must be 1..{MAX_ANSWER_CHARS} characters")
+        return answers
 
     @model_validator(mode="after")
     def _text_or_audio(self) -> BriefIn:
-        if self.text is None and self.audio_s3_key is None:
-            raise ValueError("give text or audio_s3_key")
+        if self.text is None and self.audio_s3_key is None and self.answers is None:
+            raise ValueError("give text, audio_s3_key or answers")
         return self
 
 
@@ -215,20 +236,38 @@ async def submit_brief(
         client = orchestrator_client_provider()
     except ValueError as exc:  # e.g. a non-localhost ORCHESTRATOR_URL
         raise ApiError(500, "misconfigured", "the design agent is misconfigured") from exc
-    if client is not None and body.text is None:
+    if client is not None and body.text is None and body.answers is None:
         raise not_implemented("voice briefs with the design agent")
     if store.active_jobs(user, "brief") >= MAX_ACTIVE_BRIEFS:
         raise ApiError(429, "limit_reached", "wait for your running designs to finish", True)
     if store.active_jobs(None, "brief") >= MAX_ACTIVE_BRIEFS_TOTAL:
         raise ApiError(503, "busy", "too many designs are running; try again in a minute", True)
-    key = fixture_key_for_brief(body.text)
+    # CR-20: the brief is settled here, at submit time, so two requests on one project can
+    # never both use (or clear) the same waiting brief.
+    questions = []
+    if body.answers is None:
+        brief = body.text
+        if brief is not None:
+            questions = questions_for(brief)
+        project.pending_brief = brief if questions else None
+    else:
+        base = body.text if body.text is not None else project.pending_brief
+        if base is None:
+            raise ApiError(409, "no_pending_brief", "there is no brief waiting for answers")
+        brief = brief_with_answers(base, body.answers)
+        project.pending_brief = None
     job = store.create_job(user, project.id, "brief")
 
     def work() -> dict[str, Any]:
+        if questions:  # ask first; no model is called before the answers are in
+            return {
+                "project_id": project.id,
+                "questions": [{"id": q.id, "text": q.text} for q in questions],
+            }
         if client is None:
-            plan, source = store.fixtures.plans[key], store.data_source
+            plan, source = store.fixtures.plans[fixture_key_for_brief(brief)], store.data_source
         else:
-            plan, source = plan_from_orchestrator(client, body.text or "")
+            plan, source = plan_from_orchestrator(client, brief or "")
         v = store.add_design(project, plan, source)
         return {"project_id": project.id, "v": v, "data_source": source}
 
