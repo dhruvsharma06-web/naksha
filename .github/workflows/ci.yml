@@ -122,3 +122,51 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx cdk synth -c budgetEmail=ci@example.com -c monthlyBudgetUsd=100
+      # Every stack, including the agents runtime, the API and its WAF (placeholder model ids).
+      - run: >-
+          npx cdk synth -c budgetEmail=ci@example.com -c monthlyBudgetUsd=100 -c api=1
+          -c orchestratorModelId=apac.anthropic.ci-placeholder-v1:0
+          -c architectModelId=apac.anthropic.ci-placeholder-v1:0
+
+  images:
+    # Both images are arm64 (AgentCore Runtime and the ARM64 Fargate task): build them natively.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      # actions/checkout runs a SHA-1 `git init` and cannot fetch this SHA-256 repo.
+      # The fetch is unauthenticated, which works while the repo is public.
+      - name: Check out (SHA-256 repo)
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/$REPO"
+          git fetch -q --no-tags --depth=1 origin "$SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SHA"
+      - name: Build images
+        run: |
+          docker build -f agents/orchestrator/Dockerfile -t naksha-orchestrator .
+          docker build -f api/Dockerfile -t naksha-api .
+      - name: Images run as the non-root user
+        run: |
+          test "$(docker inspect -f '{{.Config.User}}' naksha-orchestrator)" = "10001"
+          test "$(docker inspect -f '{{.Config.User}}' naksha-api)" = "10001"
+      - name: Orchestrator answers /ping
+        run: |
+          docker run -d --name orch -p 8080:8080 naksha-orchestrator
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8080/ping && exit 0
+            sleep 0.5
+          done
+          docker logs orch
+          exit 1
+      - name: API smoke, deployed mode (default env; dev auth must stay off)
+        run: |
+          docker run -d --name api-prod -p 8001:8000 -e NAKSHA_DEV_AUTH=1 naksha-api
+          python3 infra/scripts/image_smoke.py deployed http://127.0.0.1:8001 || { docker logs api-prod; exit 1; }
+      - name: API smoke, local mode (one brief end to end on fixtures)
+        run: |
+          docker run -d --name api-local -p 8002:8000 \
+            -e NAKSHA_ENV=test -e NAKSHA_DEV_AUTH=1 -e NAKSHA_STUB_JOB_DELAY_S=0.2 naksha-api
+          python3 infra/scripts/image_smoke.py local http://127.0.0.1:8002 || { docker logs api-local; exit 1; }

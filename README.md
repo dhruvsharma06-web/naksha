@@ -37,3 +37,17 @@ ORCHESTRATOR_MODEL_ID=<model id> uv run python -m agents.orchestrator.hello_agen
 NAKSHA_ENABLE_SMOKE=1 uv run uvicorn api.main:app --port 8000
 curl -X POST localhost:8000/internal/smoke/hello -H "content-type: application/json" -d '{"prompt":"hello"}'
 ```
+
+## Deploying (needs AWS credentials, `cdk bootstrap` once, and Docker for the two images)
+Every stack costs money while it exists; deploy only what you are testing and `cdk destroy` it after.
+```
+cd infra && npm ci && npm run build
+B="-c monthlyBudgetUsd=<usd> -c budgetEmail=<email>"        # every cdk command needs the budget values
+M="-c orchestratorModelId=<id> -c architectModelId=<id>"
+npx cdk deploy NakshaBudget $B
+npx cdk deploy NakshaAuth $B                                # Cognito phone sign-in
+npx cdk deploy NakshaAgents $B $M
+npx cdk bootstrap aws://<account>/us-east-1                # once: the API WAF lives in us-east-1
+npx cdk deploy NakshaApiEdge NakshaApi $B $M -c api=1 -c corsOrigins=https://<web app origin>   # prints ApiUrl
+```
+`NakshaAgents` exists only when the model ids are given, and `NakshaApiEdge` (WAF) with `NakshaApi` only with `-c api=1` (about USD 38/month while deployed). Without model ids the API serves labelled fixture plans.

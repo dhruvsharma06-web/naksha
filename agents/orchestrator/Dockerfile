@@ -1,6 +1,7 @@
 # Orchestrator + Architect for AgentCore Runtime (POST /invocations, GET /ping on port 8080).
 # AgentCore runs arm64 containers. Build context: the repo root (see infra/lib/agents-stack.ts).
-FROM --platform=linux/arm64 public.ecr.aws/docker/library/python:3.12-slim
+# Pinned by digest (multi-arch index, checked 2026-12-12 on ECR Public and Docker Hub); bump on purpose.
+FROM --platform=linux/arm64 public.ecr.aws/docker/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
