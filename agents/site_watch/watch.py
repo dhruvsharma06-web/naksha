@@ -23,8 +23,12 @@ Guards:
   message anyone (that needs the owner's approval, agents/common/approvals.py). The stored
   ``how`` text is model-written: show it as plain text only, never put it in a message.
 - Photos are read only from ``projects/<project>/photos/<photo>`` in the configured bucket,
-  pinned to the version checked by HEAD, with a size cap; they must be JPEG, PNG or WebP
-  within Bedrock's image limits (bytes and pixels, read from the header without decoding).
+  pinned to the version checked by HEAD, with a size cap; they must be JPEG, PNG or WebP.
+- Before the model sees a photo it is redrawn (``prepare_photo``): pixel count checked from
+  the header before decoding and again by Pillow, first frame only, shrunk to
+  ``MODEL_LONG_SIDE_PX`` on the long side, turned upright and rebuilt from its pixels as a
+  fresh JPEG: no EXIF (GPS, camera), comment, XMP or colour profile reaches the model, so the
+  file's metadata cannot carry instructions either.
 """
 
 from __future__ import annotations
@@ -35,8 +39,10 @@ import re
 import struct
 import threading
 from dataclasses import dataclass, field
+from io import BytesIO
 from typing import Any
 
+from PIL import Image
 from shapely.geometry import LineString, Polygon
 from strands import Agent, tool
 from strands.hooks import HookProvider, HookRegistry
@@ -54,6 +60,11 @@ DEFAULT_REGION = "ap-south-1"
 MAX_PHOTO_BYTES = 10 * 1024 * 1024  # as api/routes.py and infra/lambda/photo-guard
 MAX_MODEL_IMAGE_BYTES = 3_750_000  # Bedrock Converse image block limit (3.75 MB)
 MAX_IMAGE_SIDE_PX = 8000  # Bedrock Converse image limit per side
+MAX_DECODE_PIXELS = 25_000_000  # 12-24 MP phone photos pass; about 100 MB decoded at most
+MAX_PARALLEL_DECODES = 2
+MAX_DECODE_SIDE_PX = 20_000
+MODEL_LONG_SIDE_PX = 1568  # larger images are scaled down by the model anyway, at a token cost
+MODEL_JPEG_QUALITY = 85
 MAX_MEASUREMENTS = 30
 MAX_TOOL_CALLS = 40
 MAX_MODEL_CALLS = 8
@@ -210,6 +221,55 @@ def checkable_photo(data: bytes) -> str:
     return fmt
 
 
+# EXIF orientation -> the transpose that makes the photo upright (as ImageOps.exif_transpose).
+_UPRIGHT = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_270,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
+_DECODES = threading.BoundedSemaphore(MAX_PARALLEL_DECODES)
+
+
+def prepare_photo(data: bytes) -> tuple[bytes, str]:
+    """The photo redrawn for the model: upright, at most MODEL_LONG_SIDE_PX, JPEG, and rebuilt
+    from its pixels alone, so no EXIF, comment, XMP or colour profile reaches the model.
+
+    Memory: only the decoded image is full size (shrunk in place, then turned upright small);
+    at most MAX_PARALLEL_DECODES run at once.
+    """
+    fmt = photo_format(data)
+    w, h = image_size(data, fmt)  # from the header: nothing decoded yet
+    too_big = w * h > MAX_DECODE_PIXELS
+    if not (0 < w <= MAX_DECODE_SIDE_PX and 0 < h <= MAX_DECODE_SIDE_PX) or too_big:
+        raise PhotoError("the photo has too many pixels to check")
+    try:
+        with _DECODES, Image.open(BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as im:
+            # Pillow's own reading of the size (it can differ from our header parser).
+            if im.width * im.height > MAX_DECODE_PIXELS:
+                raise PhotoError("the photo has too many pixels to check")
+            orientation = im.getexif().get(0x0112)
+            im.thumbnail((MODEL_LONG_SIDE_PX, MODEL_LONG_SIDE_PX), Image.Resampling.LANCZOS)
+            small = im.convert("RGB")
+        if orientation in _UPRIGHT:
+            small = small.transpose(_UPRIGHT[orientation])
+        # Rebuilt from raw pixels: nothing of the upload but the picture survives.
+        clean = Image.frombytes("RGB", small.size, small.tobytes())
+        out = BytesIO()
+        clean.save(out, format="JPEG", quality=MODEL_JPEG_QUALITY, optimize=True)
+    except PhotoError:
+        raise
+    except MemoryError:
+        raise
+    except Exception as exc:  # any decoder error on a hostile or damaged file
+        raise PhotoError("the photo could not be read as an image") from exc
+    result = out.getvalue()
+    return result, checkable_photo(result)
+
+
 def photo_key(project_id: str, photo_id: str) -> str:
     """Where a project's photo is stored (as api/photos.py writes it)."""
     if not SAFE_ID.match(project_id) or not SAFE_ID.match(photo_id):
@@ -344,7 +404,7 @@ def _implausible(expected: Any, value: Any) -> bool:
 def check_photo(plan: dict, photo_id: str, data: bytes, model: Any) -> SiteCheck:
     """Check one photo against ``plan``. PhotoError for a bad photo, SiteWatchError if the model
     call fails (with the tokens spent)."""
-    fmt = checkable_photo(data)
+    data, fmt = prepare_photo(data)
     index = plan_elements(plan)
     lock = threading.Lock()  # tool calls may run concurrently
     calls = 0

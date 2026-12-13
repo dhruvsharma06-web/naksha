@@ -8,6 +8,7 @@ dependencies = [
     "boto3>=1.44.23",
     "fastapi>=0.167.0",
     "jsonschema>=4.26.0",
+    "pillow>=13.0",
     "pyjwt[crypto]>=2.10",
     "shapely>=2.2.0",
     "strands-agents>=1.69.0",
