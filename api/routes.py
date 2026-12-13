@@ -2,6 +2,8 @@
 
 What each endpoint does today:
 - Projects, plots, design versions, photos and jobs are real records in the in-memory store.
+- A photo upload URL is a presigned S3 PUT when ``NAKSHA_PHOTOS_BUCKET`` is set (api/photos.py),
+  otherwise the API's own stub that counts the bytes and stores nothing.
 - A brief runs a job that stores a new, validated design version. With ``ORCHESTRATOR_RUNTIME_ARN``
   (AgentCore) or ``ORCHESTRATOR_URL`` (local agent) set, the plan comes from the orchestrator
   agent; otherwise the API picks the fixture itself (a G+1 or villa brief gets the two-floor
@@ -36,8 +38,9 @@ from agents.architect.facts import (
 from agents.common.fixture_plans import fixture_key_for_brief
 from api.agent_client import AgentCallError, AgentClient, AgentCoreClient, LocalAgentClient
 from api.auth import current_user
-from api.errors import ApiError, not_implemented
+from api.errors import ApiError, not_found, not_implemented
 from api.jobs import JobHub, run_job, stub_delay_s
+from api.photos import photo_key, photos_bucket, presigned_put
 from api.store import Project, Store, plan_element_ids
 
 log = logging.getLogger("naksha.routes")
@@ -370,7 +373,22 @@ async def get_care_plan(project_id: str, user: User, store: StoreDep) -> dict[st
 async def create_photo_upload(
     project_id: str, request: Request, user: User, store: StoreDep
 ) -> dict[str, str]:
-    photo = store.create_photo_upload(store.project(user, project_id))
+    project = store.project(user, project_id)
+    try:
+        bucket = photos_bucket()
+    except ValueError as exc:
+        raise ApiError(500, "misconfigured", "photo storage is misconfigured") from exc
+    photo = store.create_photo_upload(project)
+    if bucket is not None:
+        try:
+            key = photo_key(project.id, photo.id)
+            url = presigned_put(bucket, key)
+        except Exception as exc:  # e.g. no AWS credentials: the URL could not be signed
+            store.forget_photo_upload(project, photo)
+            log.exception("could not sign a photo upload URL")
+            raise ApiError(503, "unavailable", "photo upload is unavailable", True) from exc
+        photo.s3_key = key
+        return {"upload_url": url, "photo_id": photo.id}
     url = request.url_for("stub_upload", photo_id=photo.id).include_query_params(
         sig=photo.signature
     )
@@ -384,8 +402,14 @@ async def create_photo_upload(
 async def stub_upload(photo_id: str, request: Request, store: StoreDep, sig: str = "") -> Response:
     """Stands in for the presigned S3 PUT. The signature in the URL is the credential.
 
-    The bytes are counted and thrown away: nothing is stored or analysed.
+    The bytes are counted and thrown away: nothing is stored or analysed. Off when photos go
+    to S3, so there is never a second way in.
     """
+    try:
+        if photos_bucket() is not None:
+            raise not_found("upload")
+    except ValueError as exc:
+        raise not_found("upload") from exc
     photo = store.photo_for_upload(photo_id, sig)
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > MAX_PHOTO_BYTES:

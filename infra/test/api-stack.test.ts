@@ -6,6 +6,7 @@ import { App } from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { API_PORT, ApiStack, ApiStackProps, ORIGIN_HEADER, VPC_ORIGIN_SG } from "../lib/api-stack";
 import { ApiEdgeStack } from "../lib/api-edge-stack";
+import { DataStack } from "../lib/data-stack";
 
 const ENV = { region: "ap-south-1", account: "111111111111" };
 const RUNTIME = "arn:aws:bedrock-agentcore:ap-south-1:111111111111:runtime/naksha_orchestrator-abc123";
@@ -224,4 +225,33 @@ test("edge WAF refuses other regions and silly rate limits", () => {
   }
   const acl = one(edge({ requestsPer5MinPerIp: 300 }), "AWS::WAFv2::WebACL");
   assert.equal(acl.Rules.find((r: any) => r.Name === "rate-per-ip").Statement.RateBasedStatement.Limit, 300);
+});
+
+test("photos bucket: the task may only PutObject under projects/ and gets the bucket name", () => {
+  const app = new App();
+  const data = new DataStack(app, "NakshaData", { env: ENV });
+  const stack = new ApiStack(app, "NakshaApi", {
+    env: ENV,
+    userPoolId: "ap-south-1_pool",
+    userPoolClientId: "client123",
+    photosBucket: data.photosBucket,
+  });
+  const t = Template.fromStack(stack);
+  const policies = Object.values(t.findResources("AWS::IAM::Policy")) as any[];
+  const mine = policies.filter((p) => JSON.stringify(p.Properties.Roles).includes("TaskRole"));
+  assert.equal(mine.length, 1);
+  const stmts = mine[0].Properties.PolicyDocument.Statement;
+  assert.equal(stmts.length, 1, "no runtime ARN given: only the photo statement");
+  assert.equal(stmts[0].Action, "s3:PutObject");
+  assert.equal(stmts[0].Effect, "Allow");
+  assert.ok(JSON.stringify(stmts[0].Resource).endsWith('"/projects/*"]]}'), JSON.stringify(stmts[0].Resource));
+  const env = one(t, "AWS::ECS::TaskDefinition").ContainerDefinitions[0].Environment;
+  assert.ok(JSON.stringify(env.find((e: any) => e.Name === "NAKSHA_PHOTOS_BUCKET")).includes("NakshaData"));
+});
+
+test("without a photos bucket the task role has no S3 rights and the API keeps the stub", () => {
+  const { t } = make();
+  assert.ok(!JSON.stringify(t.findResources("AWS::IAM::Policy")).includes("s3:"));
+  const env = one(t, "AWS::ECS::TaskDefinition").ContainerDefinitions[0].Environment;
+  assert.ok(!env.some((e: any) => e.Name === "NAKSHA_PHOTOS_BUCKET"));
 });

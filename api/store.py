@@ -30,6 +30,7 @@ MAX_PROJECTS_PER_USER = 100
 MAX_DESIGNS_PER_PROJECT = 50
 MAX_JOBS_PER_USER = 1000
 MAX_PHOTOS_PER_PROJECT = 500
+MAX_PHOTOS_PER_USER = 2000  # all projects together: bounds what one account can store
 UPLOAD_URL_TTL_S = 15 * 60
 
 TERMINAL = frozenset({"done", "error"})
@@ -123,7 +124,8 @@ class PhotoUpload:
     owner: str
     signature: str
     expires_at: float
-    received_bytes: int | None = None
+    received_bytes: int | None = None  # stub uploads only
+    s3_key: str | None = None  # S3 uploads only
 
 
 DESIGN_SOURCES = frozenset({"fixture", "model"})
@@ -234,6 +236,9 @@ class Store:
     def create_photo_upload(self, project: Project) -> PhotoUpload:
         if project.photo_count >= MAX_PHOTOS_PER_PROJECT:
             raise ApiError(429, "limit_reached", "too many photos for this project")
+        mine = sum(p.photo_count for p in self.projects.values() if p.owner == project.owner)
+        if mine >= MAX_PHOTOS_PER_USER:
+            raise ApiError(429, "limit_reached", "too many photos for this account")
         photo = PhotoUpload(
             id=new_id("pho"),
             project_id=project.id,
@@ -244,6 +249,11 @@ class Store:
         project.photo_count += 1
         self.photos[photo.id] = photo
         return photo
+
+    def forget_photo_upload(self, project: Project, photo: PhotoUpload) -> None:
+        """Undo ``create_photo_upload`` when no URL could be made for it."""
+        if self.photos.pop(photo.id, None) is not None:
+            project.photo_count -= 1
 
     def photo_for_upload(self, photo_id: str, signature: str) -> PhotoUpload:
         """The upload a signed URL points at, or ApiError(403) for any mismatch."""

@@ -4,6 +4,7 @@ import { ApiEdgeStack } from "../lib/api-edge-stack";
 import { ApiStack } from "../lib/api-stack";
 import { AuthStack } from "../lib/auth-stack";
 import { BudgetStack } from "../lib/budget-stack";
+import { DataStack } from "../lib/data-stack";
 
 const app = new App();
 const env = { region: app.node.tryGetContext("region") ?? "ap-south-1" };
@@ -36,6 +37,9 @@ if (orchestratorModelId || architectModelId) {
 // Optional: -c corsOrigins=https://app.example.com,https://other.example.com
 if (app.node.tryGetContext("api") === "1") {
   const cors = app.node.tryGetContext("corsOrigins");
+  const corsOrigins = typeof cors === "string" && cors ? cors.split(",").map((o) => o.trim()) : [];
+  // Site photos; kept even if the API stack is deleted.
+  const data = new DataStack(app, "NakshaData", { stackName: "NakshaData", env, corsOrigins });
   // CloudFront WAF must be in us-east-1; the API stack reads its ARN across regions.
   const edge = new ApiEdgeStack(app, "NakshaApiEdge", {
     stackName: "NakshaApiEdge",
@@ -50,6 +54,7 @@ if (app.node.tryGetContext("api") === "1") {
     userPoolId: auth.userPool.userPoolId,
     userPoolClientId: auth.webClient.userPoolClientId,
     orchestratorRuntimeArn: agents?.runtime.attrAgentRuntimeArn,
-    corsOrigins: typeof cors === "string" && cors ? cors.split(",").map((o) => o.trim()) : [],
+    corsOrigins,
+    photosBucket: data.photosBucket,
   });
 }

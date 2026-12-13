@@ -48,6 +48,6 @@ npx cdk deploy NakshaBudget $B
 npx cdk deploy NakshaAuth $B                                # Cognito phone sign-in
 npx cdk deploy NakshaAgents $B $M
 npx cdk bootstrap aws://<account>/us-east-1                # once: the API WAF lives in us-east-1
-npx cdk deploy NakshaApiEdge NakshaApi $B $M -c api=1 -c corsOrigins=https://<web app origin>   # prints ApiUrl
+npx cdk deploy NakshaApiEdge NakshaData NakshaApi $B $M -c api=1 -c corsOrigins=https://<web app origin>   # prints ApiUrl
 ```
-`NakshaAgents` exists only when the model ids are given, and `NakshaApiEdge` (WAF) with `NakshaApi` only with `-c api=1` (about USD 38/month while deployed). Without model ids the API serves labelled fixture plans.
+`NakshaAgents` exists only when the model ids are given, and `NakshaApiEdge` (WAF), `NakshaData` (site photos bucket) and `NakshaApi` only with `-c api=1` (about USD 38/month while deployed; the bucket costs only what it stores). `NakshaData` keeps its bucket when the stack is destroyed: delete the bucket by hand only when its photos are no longer needed. Without model ids the API serves labelled fixture plans.

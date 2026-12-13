@@ -12,6 +12,7 @@ import math
 import socket
 import threading
 import time
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import uvicorn
@@ -23,6 +24,7 @@ from agents.common.testing import ScriptedModel
 from agents.orchestrator import app as orchestrator_app
 from agents.orchestrator.orchestrator import build_orchestrator
 from api import main, routes
+from api import photos as photos_module
 from api import store as store_module
 from api.agent_client import AgentCallError, AgentCoreClient, LocalAgentClient
 from api.errors import ApiError
@@ -57,6 +59,7 @@ def client(monkeypatch):
     monkeypatch.setenv("NAKSHA_STUB_JOB_DELAY_S", "0")
     monkeypatch.delenv("ORCHESTRATOR_RUNTIME_ARN", raising=False)
     monkeypatch.delenv("ORCHESTRATOR_URL", raising=False)
+    monkeypatch.delenv("NAKSHA_PHOTOS_BUCKET", raising=False)
     monkeypatch.delenv("COGNITO_USER_POOL_ID", raising=False)
     monkeypatch.delenv("COGNITO_CLIENT_ID", raising=False)
     main.app.state.store = Store()
@@ -409,6 +412,122 @@ def test_photo_upload_rejects_empty_and_large_bodies(client):
     assert client.put(url, content=b"").status_code == 400
     resp = client.put(url, content=b"x" * (MAX_PHOTO_BYTES + 1))
     assert resp.status_code == 413
+
+
+# Photos to S3 (NAKSHA_PHOTOS_BUCKET) ----------------------------------------------------
+
+BUCKET = "naksha-photos-test"
+
+
+@pytest.fixture
+def s3_photos(monkeypatch, tmp_path):
+    """Photos go to a (fake) bucket, signed with fake keys: signing is local, nothing is sent."""
+    monkeypatch.setenv("NAKSHA_PHOTOS_BUCKET", BUCKET)
+    monkeypatch.setenv("AWS_REGION", "ap-south-1")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIAEXAMPLEEXAMPLE00")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "example-secret-not-real")
+    monkeypatch.delenv("AWS_SESSION_TOKEN", raising=False)
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "none"))
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(tmp_path / "none"))
+    photos_module._s3.cache_clear()
+    yield
+    photos_module._s3.cache_clear()
+
+
+def test_s3_upload_url_is_a_presigned_put_for_the_photo_key(client, s3_photos):
+    body = _upload(client)
+    assert body["upload_url"].startswith(f"https://{BUCKET}.s3.ap-south-1.amazonaws.com/")
+    url = urlsplit(body["upload_url"])
+    photo = main.app.state.store.photos[body["photo_id"]]
+    assert url.path == f"/{photo.s3_key}"
+    assert photo.s3_key == f"projects/{photo.project_id}/photos/{body['photo_id']}"
+    query = parse_qs(url.query)
+    assert query["X-Amz-Algorithm"] == ["AWS4-HMAC-SHA256"]
+    assert query["X-Amz-Expires"] == [str(store_module.UPLOAD_URL_TTL_S)]
+    assert query["X-Amz-SignedHeaders"] == ["host"]
+    assert query["X-Amz-Credential"][0].endswith("/ap-south-1/s3/aws4_request")
+    assert "X-Amz-Signature" in query
+
+
+def test_s3_upload_urls_differ_per_photo_and_project(client, s3_photos):
+    first, second = _upload(client), _upload(client)
+    assert first["photo_id"] != second["photo_id"]
+    assert urlsplit(first["upload_url"]).path != urlsplit(second["upload_url"]).path
+
+
+def test_stub_upload_is_off_when_photos_go_to_s3(client, s3_photos, monkeypatch):
+    monkeypatch.delenv("NAKSHA_PHOTOS_BUCKET")
+    stub = _upload(client)  # a stub URL, made while the stub was on
+    monkeypatch.setenv("NAKSHA_PHOTOS_BUCKET", BUCKET)
+    resp = client.put(stub["upload_url"], content=b"x")
+    assert resp.status_code == 404
+    assert main.app.state.store.photos[stub["photo_id"]].received_bytes is None
+    monkeypatch.setenv("NAKSHA_PHOTOS_BUCKET", "Not_A_Bucket")
+    assert client.put(stub["upload_url"], content=b"x").status_code == 404
+
+
+@pytest.mark.parametrize("name", ["Not_A_Bucket", "a", "bucket..name", "-bucket", "x" * 64])
+def test_malformed_bucket_name_is_a_server_error_and_uses_no_photo(client, monkeypatch, name):
+    pid = new_project(client)
+    monkeypatch.setenv("NAKSHA_PHOTOS_BUCKET", name)
+    resp = client.post(f"/projects/{pid}/photos", headers=A)
+    assert resp.status_code == 500
+    assert resp.json()["error"]["code"] == "misconfigured"
+    assert main.app.state.store.projects[pid].photo_count == 0
+
+
+def test_signing_failure_is_retryable_and_gives_the_photo_back(client, s3_photos, monkeypatch):
+    pid = new_project(client)
+
+    def no_credentials(bucket, key):
+        raise RuntimeError("Unable to locate credentials")
+
+    monkeypatch.setattr(routes, "presigned_put", no_credentials)
+    resp = client.post(f"/projects/{pid}/photos", headers=A)
+    assert resp.status_code == 503
+    assert resp.json()["error"] == {
+        "code": "unavailable",
+        "message": "photo upload is unavailable",
+        "retryable": True,
+    }
+    assert main.app.state.store.projects[pid].photo_count == 0
+    assert main.app.state.store.photos == {}
+
+
+def test_s3_uploads_share_the_per_project_cap(client, s3_photos, monkeypatch):
+    monkeypatch.setattr(store_module, "MAX_PHOTOS_PER_PROJECT", 2)
+    pid = new_project(client)
+    for _ in range(2):
+        assert client.post(f"/projects/{pid}/photos", headers=A).status_code == 200
+    resp = client.post(f"/projects/{pid}/photos", headers=A)
+    assert resp.status_code == 429
+
+
+def test_photos_are_capped_per_account_across_projects(client, s3_photos, monkeypatch):
+    monkeypatch.setattr(store_module, "MAX_PHOTOS_PER_USER", 3)
+    first, second = new_project(client), new_project(client)
+    for pid in (first, first, second):
+        assert client.post(f"/projects/{pid}/photos", headers=A).status_code == 200
+    resp = client.post(f"/projects/{second}/photos", headers=A)
+    assert resp.status_code == 429
+    assert resp.json()["error"]["message"] == "too many photos for this account"
+    other = new_project(client, B)
+    bob = client.post(f"/projects/{other}/photos", headers=B)
+    assert bob.status_code == 200  # the cap is per account
+
+
+@pytest.mark.parametrize(
+    ("project_id", "photo_id"),
+    [
+        ("prj_" + "0" * 32, "pho_../x"),
+        ("../prj", "pho_" + "0" * 32),
+        ("prj_ABC", "pho_" + "0" * 32),
+    ],
+)
+def test_photo_key_refuses_anything_but_store_ids(project_id, photo_id):
+    with pytest.raises(ValueError):
+        photos_module.photo_key(project_id, photo_id)
 
 
 # Not built yet: honest answers ---------------------------------------------------------

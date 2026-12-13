@@ -8,6 +8,7 @@ import * as ecs from "aws-cdk-lib/aws-ecs";
 import * as elbv2 from "aws-cdk-lib/aws-elasticloadbalancingv2";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as logs from "aws-cdk-lib/aws-logs";
+import * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import * as cr from "aws-cdk-lib/custom-resources";
 import { Construct } from "constructs";
@@ -28,6 +29,8 @@ export interface ApiStackProps extends StackProps {
   readonly corsOrigins?: string[];
   /** WAF web ACL (CLOUDFRONT scope, from ApiEdgeStack in us-east-1) for the distribution. */
   readonly webAclArn?: string;
+  /** Site photos bucket (NakshaData). Set: upload URLs are presigned S3 PUTs. Unset: the stub. */
+  readonly photosBucket?: s3.IBucket;
 }
 
 const ORIGIN = /^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/;
@@ -45,7 +48,8 @@ const ORIGIN = /^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/;
  *   gateway; its security group only lets the load balancer in.
  * - Exactly one task: Stage 1 keeps projects and jobs in memory. Deploys stop the old task before
  *   starting the new one (short downtime, never two copies with split state).
- * - The task role may only invoke the orchestrator runtime; nothing else.
+ * - The task role may only invoke the orchestrator runtime and sign photo uploads (PutObject under
+ *   projects/ in the photos bucket); nothing else.
  */
 export class ApiStack extends Stack {
   readonly distribution: cloudfront.Distribution;
@@ -159,7 +163,7 @@ export class ApiStack extends Stack {
           ArnLike: { "aws:SourceArn": `arn:${this.partition}:ecs:${this.region}:${this.account}:*` },
         },
       }),
-      description: "Naksha API task: invoke the orchestrator runtime only",
+      description: "Naksha API task: invoke the orchestrator runtime, sign photo uploads",
     });
     if (props.orchestratorRuntimeArn) {
       this.taskRole.addToPolicy(
@@ -167,6 +171,16 @@ export class ApiStack extends Stack {
           actions: ["bedrock-agentcore:InvokeAgentRuntime"],
           // The runtime and its endpoints (DEFAULT); both are checked on each call.
           resources: [props.orchestratorRuntimeArn, `${props.orchestratorRuntimeArn}/*`],
+        }),
+      );
+    }
+
+    if (props.photosBucket) {
+      // A presigned URL acts with the signer's rights: PutObject on photo keys and nothing more.
+      this.taskRole.addToPolicy(
+        new iam.PolicyStatement({
+          actions: ["s3:PutObject"],
+          resources: [props.photosBucket.arnForObjects("projects/*")],
         }),
       );
     }
@@ -198,6 +212,7 @@ export class ApiStack extends Stack {
       NAKSHA_CORS_ORIGINS: (props.corsOrigins ?? []).join(","),
     };
     if (props.orchestratorRuntimeArn) environment.ORCHESTRATOR_RUNTIME_ARN = props.orchestratorRuntimeArn;
+    if (props.photosBucket) environment.NAKSHA_PHOTOS_BUCKET = props.photosBucket.bucketName;
     taskDef.addContainer("api", {
       image: ecs.ContainerImage.fromDockerImageAsset(image),
       portMappings: [{ containerPort: API_PORT }],
