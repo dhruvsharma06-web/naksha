@@ -95,6 +95,8 @@ class Comparison:
     # higher than the reported one, a closer photo could escalate it.
     could_be: Severity | None = None
     differences_cm: dict[str, float] = field(default_factory=dict)
+    # Set by callers that hold back a severity until a second reading confirms it.
+    needs_confirmation: bool = False
 
 
 def plan_elements(plan: dict) -> dict[str, tuple[str, dict]]:
