@@ -22,7 +22,7 @@ Raised during the S0.3 review. Each needs a decision from Dhruv (Integration lea
 | CR-9 | `POST /projects` request body | none; PRD entity suggests `{city, budget_inr}` |
 | CR-10 | Status codes | 200 on `POST /projects` and approve; 204 on `POST /plot` |
 | CR-11 | Design version `v` | integer ≥ 1 |
-| CR-12 | Deviation `expected` / `observed` | shape not defined yet (Site Watch needs it: proposed `{x, y, z}` in metres plus `wall_id`) |
+| CR-12 | Deviation `expected` / `observed` | Proposed (replaces the earlier `{x, y, z}` idea): both are objects with the same keys, one per measured quantity, in metres in the plan's own terms. Door/window: `offset_m`, `width_m`, `sill_m`, `head_m` (numbers). Column: `at_m` [x, y]. Wall: `from_m`, `to_m` ([x, y]), `thickness_m`. Only the measured quantities appear. `offset_cm` is the largest difference (a point's distance for positions), rounded to 0.1 cm. Matches `fixtures/deviation_sample.json` and `agents/site_watch/compare.py`. |
 | CR-13 | Care plan item shapes | StagePlan and CareTask from the PRD data model |
 | CR-14 | Room `type` vocabulary | free text today; propose a fixed list (living, kitchen, bedroom, toilet, puja, stairs, ...) |
 

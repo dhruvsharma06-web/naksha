@@ -64,3 +64,11 @@ Branch: `feat/dhruv-s0-setup` (Dhruv) and `feat/mate-s0-setup` (Teammate). Nothi
 - [x] S2.4a (committed locally) F1.5 design edits per CR-21: the plan is turned back into a layout (`agents/architect/decompile.py`; exact round trip on compiled plans, both fixtures convert), the Architect's model gets the layout and the owner's request and writes the whole new layout, compiled, validated, one retry (`edit_layout`); the orchestrator runtime takes `{"edit": ...}` without calling its own model; the API edit job uses it and shares the brief caps. Tested offline with scripted models
 - [ ] S2.4b Needs AWS + Bedrock: real edit requests, record how often the model keeps unrelated rooms unchanged
 - [ ] S2.3 Design loop Architect <-> Compliance (needs the teammate's F3)
+
+# Stage 3 (Site Watch)
+
+## Dhruv
+- [x] S3.1a (committed locally) Compare one measured element with the approved plan (`agents/site_watch/compare.py`): `expected` from the plan for exactly the measured quantities (openings: offset/width/sill/head; columns: position; walls: ends, either way round, and thickness), `offset_cm` = the largest difference, severity from the difference minus the measurement's uncertainty, `inconclusive` (ask for a closer photo) when the uncertainty straddles a threshold; output in the contract's Deviation shape. No model; tested offline
+- [ ] S3.1b Dhruv to confirm the PROVISIONAL severity policy (docs/decisions.md) or replace it with cited tolerances
+- [ ] S3.2 Vision step: site photo -> measured elements with an uncertainty each (needs Bedrock and real site photos; the PRD gate is 80% or more correct with under 1 false alarm per 10 photos, measured on labelled photos)
+- [ ] S3.3 Site Watch agent: photo upload -> vision -> compare -> stored deviations behind `GET /deviations` (replacing the sample fixture)
