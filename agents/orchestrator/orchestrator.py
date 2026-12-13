@@ -6,9 +6,14 @@ short summary only, so the model never retypes (or alters) the plan. The runtime
 plan from state, not from the model's words.
 
 Runtime contract (AgentCore, ``POST /invocations``), served by agents/orchestrator/app.py:
-    request:  {"brief": str}                     (1..4000 chars)
+    request:  {"brief": str}                     (1..6000 chars)
+          or  {"edit": {"plan_json": {...}, "instruction": str}}   (F1.5; 1..4000 chars)
     response: {"plan_json", "data_source", "reply", "usage", "model_id"}
-              or {"error": {"code", "message", "retryable"}}
+              or {"error": {"code", "message", "retryable"}, "usage"?}
+
+Edits skip the orchestrator's model and go straight to the Architect. Their error codes:
+``edit_unavailable`` (no Architect model), ``not_editable`` (the plan cannot be written as a
+layout), ``bad_base`` (the plan is invalid), ``bad_request``, ``design_failed`` (retryable).
 
 ``data_source`` is ``"model"`` when the Architect's model laid the plan out (S2.1) and
 ``"fixture"`` when no Architect model is configured. ``usage`` counts the tokens of both the
@@ -17,6 +22,7 @@ orchestrator and the Architect models.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from collections.abc import Callable
@@ -27,9 +33,11 @@ from strands.hooks import HookProvider, HookRegistry
 from strands.hooks.events import BeforeModelCallEvent
 from strands.models import BedrockModel
 
-from agents.architect.design import DesignError, design, summarize
+from agents.architect.design import DesignError, design, edit, summarize
+from agents.architect.generate import MAX_EDIT_CHARS
 
 MAX_BRIEF_CHARS = 6000  # 4000 from the owner plus answers to follow-up questions (CR-20)
+MAX_PLAN_JSON_BYTES = 1024 * 1024
 DEFAULT_REGION = "ap-south-1"
 STATE_KEY = "design"
 RUNS_KEY = "design_runs"
@@ -134,7 +142,43 @@ def build_orchestrator(model: Any = None) -> Agent:
     )
 
 
+def handle_edit(request: Any) -> dict[str, Any]:
+    """F1.5: change a design as the owner asks. Goes straight to the Architect: the
+    orchestrator's own model adds nothing to an edit, so it is not called (fewer tokens)."""
+    if not isinstance(request, dict) or set(request) != {"plan_json", "instruction"}:
+        return _error("bad_request", "payload.edit must be {plan_json, instruction}")
+    plan, instruction = request["plan_json"], request["instruction"]
+    if not isinstance(plan, dict) or len(json.dumps(plan)) > MAX_PLAN_JSON_BYTES:
+        return _error("bad_request", "payload.edit.plan_json must be a plan under 1 MB")
+    if (
+        not isinstance(instruction, str)
+        or not instruction.strip()
+        or len(instruction) > MAX_EDIT_CHARS
+    ):
+        return _error("bad_request", f"payload.edit.instruction must be 1..{MAX_EDIT_CHARS} chars")
+    try:
+        result = edit(plan, instruction)
+    except DesignError as exc:
+        retryable = exc.code == "design_failed"
+        return {**_error(exc.code, str(exc), retryable), "usage": _usage_of(exc.usage)}
+    return {
+        "plan_json": result.plan_json,
+        "data_source": result.data_source,
+        "reply": "",
+        "usage": _usage_of(result.usage),
+        "model_id": result.source_name,
+    }
+
+
+def _usage_of(usage: dict[str, int]) -> dict[str, int]:
+    return {name: int(usage.get(name, 0)) for name in _USAGE_FIELDS}
+
+
 def handle(payload: Any, agent_factory: Callable[[], Agent] = build_orchestrator) -> dict[str, Any]:
+    if isinstance(payload, dict) and "edit" in payload:
+        if set(payload) != {"edit"}:
+            return _error("bad_request", "an edit payload holds only the edit")
+        return handle_edit(payload["edit"])
     brief = payload.get("brief") if isinstance(payload, dict) else None
     if not isinstance(brief, str) or not brief.strip():
         return _error("bad_request", "payload.brief must be a non-empty string")

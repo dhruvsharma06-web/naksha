@@ -66,18 +66,39 @@ orchestrator_client_provider = get_orchestrator_client
 # Agent error codes passed on to users, with our own wording (agent text is only logged).
 AGENT_ERRORS = {
     "no_design": ("the design agent finished without a design; try again", True),
-    "bad_request": ("the design agent could not read the brief", False),
+    "bad_request": ("the design agent could not read the request", False),
+    # F1.5 edits
+    "design_failed": ("the design agent could not make a valid plan; try again", True),
+    "edit_unavailable": ("design edits are not available yet", False),
+    "not_editable": ("this design cannot be edited automatically", False),
+    "bad_base": ("the design to edit is not a valid plan", False),
 }
+DESIGN_JOB_KINDS = ("brief", "edit")  # both may start a paid model call
 MAX_PLAN_JSON_BYTES = 1024 * 1024
 # "fixture": a sample plan (no model configured); "model": laid out by the Architect's model
 # from the brief (S2.1). Either way the plan is validated again before it is stored.
 ACCEPTED_DATA_SOURCES = frozenset({"fixture", "model"})
 
 
-def plan_from_orchestrator(client: AgentClient, brief: str) -> tuple[dict[str, Any], str]:
-    """Ask the orchestrator for a plan. Its reply is untrusted until add_design validates it."""
+def check_design_capacity(store: Store, user: str) -> None:
+    """Refuse a new brief or edit while too many paid design calls are running."""
+    mine = sum(store.active_jobs(user, kind) for kind in DESIGN_JOB_KINDS)
+    if mine >= MAX_ACTIVE_BRIEFS:
+        raise ApiError(429, "limit_reached", "wait for your running designs to finish", True)
+    if sum(store.active_jobs(None, kind) for kind in DESIGN_JOB_KINDS) >= MAX_ACTIVE_BRIEFS_TOTAL:
+        raise ApiError(503, "busy", "too many designs are running; try again in a minute", True)
+
+
+def plan_from_orchestrator(
+    client: AgentClient, brief: str | None = None, edit: dict[str, Any] | None = None
+) -> tuple[dict[str, Any], str]:
+    """Ask the orchestrator for a plan from a brief, or for an edited plan (F1.5).
+
+    Its reply is untrusted until add_design validates it.
+    """
+    payload = {"edit": edit} if edit is not None else {"brief": brief}
     try:
-        out = client.invoke({"brief": brief})
+        out = client.invoke(payload)
     except AgentCallError as exc:
         log.warning("design agent call failed: %s", exc)
         raise ApiError(
@@ -238,10 +259,7 @@ async def submit_brief(
         raise ApiError(500, "misconfigured", "the design agent is misconfigured") from exc
     if client is not None and body.text is None and body.answers is None:
         raise not_implemented("voice briefs with the design agent")
-    if store.active_jobs(user, "brief") >= MAX_ACTIVE_BRIEFS:
-        raise ApiError(429, "limit_reached", "wait for your running designs to finish", True)
-    if store.active_jobs(None, "brief") >= MAX_ACTIVE_BRIEFS_TOTAL:
-        raise ApiError(503, "busy", "too many designs are running; try again in a minute", True)
+    check_design_capacity(store, user)
     # CR-20: the brief is settled here, at submit time, so two requests on one project can
     # never both use (or clear) the same waiting brief.
     questions = []
@@ -298,13 +316,25 @@ async def edit_design(
     project = store.project(user, project_id)
     base = store.design(user, project_id, v)
     base_source = store.design_source(user, project_id, v)
+    try:
+        client = orchestrator_client_provider()
+    except ValueError as exc:  # e.g. a non-localhost ORCHESTRATOR_URL
+        raise ApiError(500, "misconfigured", "the design agent is misconfigured") from exc
+    check_design_capacity(store, user)
     job = store.create_job(user, project.id, "edit")
 
     def work() -> dict[str, Any]:
-        # No edit agent yet (F1.5): the new version is an unchanged copy of the base version,
-        # so it keeps the base version's source.
-        new_v = store.add_design(project, base, base_source)
-        return {"project_id": project.id, "v": new_v, "data_source": base_source}
+        if client is None:
+            # Local development without an agent: the new version is an unchanged copy of the
+            # base version, so it keeps the base version's source (never labelled "model").
+            new_v = store.add_design(project, base, base_source)
+            return {"project_id": project.id, "v": new_v, "data_source": base_source}
+        # F1.5: the Architect changes the base plan as asked; the result is validated again.
+        plan, source = plan_from_orchestrator(
+            client, edit={"plan_json": base, "instruction": body.text}
+        )
+        new_v = store.add_design(project, plan, source)
+        return {"project_id": project.id, "v": new_v, "data_source": source}
 
     background.add_task(run_job, hub, job, work, stub_delay_s())
     return {"job_id": job.id}

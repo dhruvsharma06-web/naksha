@@ -58,4 +58,6 @@ Branch: `feat/dhruv-s0-setup` (Dhruv) and `feat/mate-s0-setup` (Teammate). Nothi
 - [ ] S2.1b Needs AWS + Bedrock access: run real briefs through a real model, record pass rate after one retry, latency and tokens per design
 - [x] S2.2a (committed locally) F1.3 up to 5 follow-up questions per CR-20: fixed questions for missing plot size, floors, bedrooms, facing and parking (`agents/architect/facts.py`), asked once before any model call; answers added to the brief
 - [ ] S2.2b Teammate: web screens for the questions (CR-20)
+- [x] S2.4a (committed locally) F1.5 design edits per CR-21: the plan is turned back into a layout (`agents/architect/decompile.py`; exact round trip on compiled plans, both fixtures convert), the Architect's model gets the layout and the owner's request and writes the whole new layout, compiled, validated, one retry (`edit_layout`); the orchestrator runtime takes `{"edit": ...}` without calling its own model; the API edit job uses it and shares the brief caps. Tested offline with scripted models
+- [ ] S2.4b Needs AWS + Bedrock: real edit requests, record how often the model keeps unrelated rooms unchanged
 - [ ] S2.3 Design loop Architect <-> Compliance (needs the teammate's F3)

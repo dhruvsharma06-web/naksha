@@ -268,7 +268,7 @@ def test_edit_creates_a_new_version(client):
     assert job["result"]["v"] == 2
     v1 = client.get(f"/projects/{pid}/designs/1", headers=A).json()
     v2 = client.get(f"/projects/{pid}/designs/2", headers=A).json()
-    assert v1 == v2  # no architect agent yet: the edit is an unchanged copy
+    assert v1 == v2  # no design agent configured: the edit is an unchanged copy
 
 
 def test_edit_of_a_missing_version_is_404_and_starts_no_job(client):
@@ -1278,3 +1278,121 @@ def test_a_new_complete_brief_replaces_a_waiting_one(client):
 @pytest.mark.questions
 def test_the_question_step_is_the_real_one_when_marked():
     assert routes.questions_for is facts.questions_for
+
+
+# F1.5 design edits through the orchestrator ------------------------------------------------
+
+
+def edit_job(client, fake, monkeypatch, text="Make bed1 a study", source="model"):
+    pid = designed_project(client)  # v1 from fixtures, before the agent is switched on
+    monkeypatch.setattr(routes, "orchestrator_client_provider", lambda: fake)
+    resp = client.post(f"/projects/{pid}/designs/1/edit", json={"text": text}, headers=A)
+    job_id = checked(resp, "/projects/{id}/designs/{v}/edit", "post", 202)["job_id"]
+    return pid, finished_job(client, job_id, source=source)
+
+
+def test_edit_sends_the_base_plan_and_request_and_stores_the_model_plan(client, monkeypatch):
+    edited = load_fixture("plan_g1_villa.json")
+    fake = FakeOrchestrator({"plan_json": edited, "data_source": "model", "reply": ""})
+    pid, job = edit_job(client, fake, monkeypatch)
+    v1 = client.get(f"/projects/{pid}/designs/1", headers=A).json()["plan_json"]
+    assert fake.payloads == [{"edit": {"plan_json": v1, "instruction": "Make bed1 a study"}}]
+    assert job["result"] == {"project_id": pid, "v": 2, "data_source": "model"}
+    resp = client.get(f"/projects/{pid}/designs/2", headers=A)
+    assert (
+        checked(resp, "/projects/{id}/designs/{v}", "get", 200, "fixture, model")["plan_json"]
+        == edited
+    )  # the plan is the model's; the findings next to it are still fixtures
+
+
+@pytest.mark.parametrize(
+    ("code", "message", "retryable"),
+    [
+        ("edit_unavailable", "design edits are not available yet", False),
+        ("not_editable", "this design cannot be edited automatically", False),
+        ("bad_base", "the design to edit is not a valid plan", False),
+        ("design_failed", "the design agent could not make a valid plan; try again", True),
+    ],
+)
+def test_edit_agent_errors_reach_the_owner_in_our_words(
+    client, monkeypatch, code, message, retryable
+):
+    reply = {"error": {"code": code, "message": "agent text, internal", "retryable": False}}
+    pid, job = edit_job(client, FakeOrchestrator(reply), monkeypatch, source="fixture")
+    assert job["status"] == "error"
+    assert job["error"] == {"code": code, "message": message, "retryable": retryable}
+    assert client.get(f"/projects/{pid}/designs/2", headers=A).status_code == 404
+
+
+def test_an_invalid_edited_plan_is_never_stored(client, monkeypatch):
+    fake = FakeOrchestrator({"plan_json": {"units": "ft", "floors": []}, "data_source": "model"})
+    pid, job = edit_job(client, fake, monkeypatch, source="fixture")
+    assert job["error"]["code"] == "invalid_plan"
+    assert client.get(f"/projects/{pid}/designs/2", headers=A).status_code == 404
+
+
+def test_edits_and_briefs_share_the_per_user_cap(client, monkeypatch):
+    store = main.app.state.store
+    pid = designed_project(client)
+    fake = FakeOrchestrator({})
+    monkeypatch.setattr(routes, "orchestrator_client_provider", lambda: fake)
+    for _ in range(routes.MAX_ACTIVE_BRIEFS):
+        store.create_job("alice", pid, "edit")  # queued edits
+    jobs_before = len(store.jobs)
+    resp = client.post(f"/projects/{pid}/brief", json={"text": "x"}, headers=A)
+    assert resp.status_code == 429
+    resp = client.post(f"/projects/{pid}/designs/1/edit", json={"text": "x"}, headers=A)
+    assert resp.status_code == 429
+    assert len(store.jobs) == jobs_before, "a refused edit starts no job"
+    assert fake.payloads == []
+
+
+def test_edits_count_towards_the_global_cap(client, monkeypatch):
+    store = main.app.state.store
+    pid = designed_project(client)
+    for i in range(routes.MAX_ACTIVE_BRIEFS_TOTAL):
+        store.create_job(f"user{i}", pid, "brief" if i % 2 else "edit")
+    resp = client.post(f"/projects/{pid}/designs/1/edit", json={"text": "x"}, headers=A)
+    assert resp.status_code == 503
+    assert resp.json()["error"]["code"] == "busy"
+
+
+def test_edit_with_a_misconfigured_orchestrator_is_a_500_and_starts_no_job(client, monkeypatch):
+    pid = designed_project(client)
+    monkeypatch.setenv("ORCHESTRATOR_URL", "http://example.com:8080")
+    resp = client.post(f"/projects/{pid}/designs/1/edit", json={"text": "x"}, headers=A)
+    assert resp.status_code == 500
+    assert resp.json()["error"]["code"] == "misconfigured"
+    assert len(main.app.state.store.jobs) == 1  # only the brief
+
+
+def test_edit_end_to_end_through_the_real_orchestrator_runtime(client, monkeypatch):
+    """API -> orchestrator.handle -> Architect (scripted model) -> validated v2."""
+    from agents.architect import design as design_module
+    from agents.architect.decompile import plan_to_layout
+
+    pid = designed_project(client)  # fixture 2BHK
+    v1 = client.get(f"/projects/{pid}/designs/1", headers=A).json()["plan_json"]
+    layout = plan_to_layout(v1)
+    bedroom = next(r for r in layout["floors"][0]["rooms"] if r["type"] == "bedroom")
+    bedroom["type"] = "study"
+    architect = ScriptedModel([{"text": json.dumps(layout)}], model_id="arch-model")
+    monkeypatch.setattr(design_module, "model_provider", lambda: architect)
+
+    class InProcess:
+        def invoke(self, payload):
+            return orchestrator_app.handle(payload, lambda: pytest.fail("no orchestrator model"))
+
+    monkeypatch.setattr(routes, "orchestrator_client_provider", lambda: InProcess())
+    resp = client.post(
+        f"/projects/{pid}/designs/1/edit", json={"text": "Make one bedroom a study"}, headers=A
+    )
+    job = finished_job(client, resp.json()["job_id"], source="model")
+    assert job["result"]["v"] == 2
+    v2 = client.get(f"/projects/{pid}/designs/2", headers=A).json()["plan_json"]
+    types = sorted(r["type"] for f in v2["floors"] for r in f["rooms"])
+    assert types.count("study") == 1
+    assert (
+        types.count("bedroom")
+        == sorted(r["type"] for r in v1["floors"][0]["rooms"]).count("bedroom") - 1
+    )
