@@ -207,7 +207,7 @@ def test_text_is_normalised_so_the_owner_reads_what_is_sent(gate):
     record = gate.request_owner_approval(
         "alice", "prj_1", PHONE, "  Pay ₹ 5,000​ now\x07\nThanks ", "negotiation"
     )
-    assert record.text == "Pay ₹ 5,000 now\nThanks"
+    assert record.text == "Pay ₹ 5,000 now Thanks"  # one paragraph
     fullwidth = gate.request_owner_approval("alice", "prj_1", PHONE, "ＡBC", "negotiation")
     assert fullwidth.text == "ABC"
 
@@ -215,12 +215,12 @@ def test_text_is_normalised_so_the_owner_reads_what_is_sent(gate):
 @pytest.mark.parametrize(
     ("raw", "clean"),
     [
-        ("line one\u2028line two\u2029three", "line one\nline two\nthree"),
+        ("line one\u2028line two\u2029three", "line one line two three"),
         ("pay \u202eevil\u202c now", "pay evil now"),  # bidi override dropped
         ("ok\U000e0001\U000e0041 tag", "ok tag"),  # tag characters dropped
         ("ok\ue000 private", "ok private"),  # private use dropped
         ("ok\u0378 unassigned", "ok unassigned"),
-        ("a\n\n\n\n\nb", "a\n\nb"),  # at most one blank line
+        ("a\n\n\n\n\nb", "a b"),  # line breaks become one space
         # NFKC makes e + U+0301 one letter; then at most 3 marks stay on it.
         ("e\u0301\u0301\u0301\u0301\u0301 zalgo", "\xe9\u0301\u0301\u0301 zalgo"),
         ("tabs\tand   spaces", "tabs and spaces"),
@@ -238,7 +238,7 @@ def test_text_cleaning(raw, clean):
         "see www.example.org",
         "msg wa.me/919876543210",
         "visit pay-now.in today",
-        "\n".join(["line"] * 16),
+        "x" * (MAX_TEXT_CHARS + 1),
     ],
 )
 def test_links_and_long_messages_are_refused(text):

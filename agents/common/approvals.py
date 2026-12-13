@@ -20,8 +20,9 @@ and per project, requests per owner per day, sends per recipient per day, no sec
 pending request; terminal records are forgotten after ``KEEP_TERMINAL_S``.
 
 The text is cleaned so the owner reads what is sent: NFKC, only letters, marks, numbers,
-punctuation, symbols, spaces and line breaks; at most 2 line breaks in a row and
-``MAX_LINES`` lines; at most 3 combining marks per letter; no links.
+punctuation, symbols and single spaces (line breaks become spaces: WhatsApp delivers it as one
+template parameter, agents/common/whatsapp.py); at most 3 combining marks per letter; no links;
+at most ``MAX_TEXT_CHARS`` so the template's own words fit in WhatsApp's 1024-character body.
 
 ONE PROCESS ONLY. Records and the lock live in this process. Before the gate is used by more
 than one process (several API tasks, AgentCore sessions), it must move to Aurora with each
@@ -58,8 +59,7 @@ APPROVED_TTL_S = 24 * 3600  # an approval is for now, not for any time later
 KEEP_TERMINAL_S = 30 * 24 * 3600
 DAY_S = 24 * 3600
 
-MAX_TEXT_CHARS = 1000
-MAX_LINES = 15
+MAX_TEXT_CHARS = 700
 MAX_MARKS_PER_LETTER = 3
 MAX_PENDING_PER_OWNER = 20
 MAX_PENDING_PER_PROJECT = 10
@@ -145,14 +145,11 @@ def clean_text(text: Any) -> str:
             marks = 0
         # Anything else (controls, format and bidi characters, private use, unassigned,
         # surrogates) is dropped.
-    lines = [" ".join(line.split()) for line in "".join(out).split("\n")]
-    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    cleaned = " ".join("".join(out).split())  # one paragraph, single spaces
     if not cleaned:
         raise ApprovalError("bad_request", "text is empty")
     if len(cleaned) > MAX_TEXT_CHARS:
         raise ApprovalError("bad_request", f"text is longer than {MAX_TEXT_CHARS} characters")
-    if cleaned.count("\n") + 1 > MAX_LINES:
-        raise ApprovalError("bad_request", f"text has more than {MAX_LINES} lines")
     if LINK.search(cleaned):
         raise ApprovalError("bad_request", "messages to contractors may not contain links")
     return cleaned
