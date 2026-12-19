@@ -10,7 +10,7 @@ import { FindingsPanel } from "@/components/design/FindingsPanel";
 import { PlanView2D } from "@/components/PlanView2D";
 import { ProjectTabs } from "@/components/ProjectTabs";
 import { Empty, ErrorBox, Loading } from "@/components/States";
-import { getApi } from "@/lib/api/client";
+import { getApi, saveDesignModel } from "@/lib/api/client";
 import { floorStats, indexElements } from "@/lib/plan/geometry";
 import { glbFileName } from "@/lib/plan/glb";
 import { openDeviationMarks, unplacedDeviations } from "@/lib/ui/deviations";
@@ -86,7 +86,7 @@ function DesignView({ projectId, versionText }: { projectId: string; versionText
                 {view === "2d" ? (
                   <PlanView2D floor={floor} highlight={highlight} marks={marks} selected={selected} onSelect={setSelected} className="h-[60vh] w-full" />
                 ) : (
-                  <House3D plan={design.plan_json} upToLevel={floor.level} highlight={new Set([...highlight, ...(selected ? [selected] : [])])} flagged={flagged} exportName={glbFileName(projectId, version, floor.level)} onSelect={setSelected} className="h-[60vh] w-full" />
+                  <House3D plan={design.plan_json} upToLevel={floor.level} highlight={new Set([...highlight, ...(selected ? [selected] : [])])} flagged={flagged} exportName={glbFileName(projectId, version, floor.level)} onSaveModel={getApi().isSample ? undefined : (model) => saveDesignModel(getApi(), projectId, version, model).then(() => undefined)} onSelect={setSelected} className="h-[60vh] w-full" />
                 )}
               </div>
               {placed > 0 && (

@@ -31,6 +31,7 @@ NO_SCHEMA_YET = {
     "quote_check_sample.json": "the result of the quote check job (shape proposed in CR-21)",
     "listings_sample.json": "made-up comparable listings, the input to the valuation (CR-23)",
     "valuation_sample.json": "the valuation result (shape proposed in CR-23)",
+    "renovation_sample.json": "the renovation result (shape proposed in CR-24)",
 }
 SAMPLES = sorted(p.name for p in FIXTURES.glob("*_sample.json"))
 RESPONSE_SAMPLES = [name for name in SAMPLES if name not in NO_SCHEMA_YET]

@@ -67,3 +67,10 @@ test("rent and resale page fits a phone screen", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test("renovation page fits a phone screen", async ({ page }) => {
+  await page.goto("/projects/sample-2bhk/renovation");
+  await expect(page.getByTestId("renovation-total")).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});

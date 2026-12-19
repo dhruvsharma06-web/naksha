@@ -15,6 +15,11 @@ Payload ``{"plan": plan_json, "question"?: str, "quote"?: {...}, "city"?: str}``
   ``quotes.check_quote`` and ``counter_offer``, a draft from ``negotiation.draft_counter_offer``
   (or null when no line is above range). The draft is never sent from here: it waits for the
   owner's approval. ``city`` defaults to mumbai, the only city with rates so far.
+- A quote may name a document instead of lines: ``{"quote": {"document": {"bucket", "key"}}}``.
+  It is read with Textract (``textract.read_quote_document``) and the reply adds
+  ``quote_document: {pages, partial, lines_read}``. A file that cannot be read returns
+  ``{"error": ...}`` with the reader's code (``bad_document``, ``no_quote_table``,
+  ``document_unreadable``, an AWS code) and its retryable flag.
 - With a question: the same, plus ``{"answer": str, "usage": {...}, "model_id": str}``. If the
   model fails, the BOQ still comes back, with ``answer_error: {code, message, retryable}`` in
   place of the answer: ``model_not_configured`` (retryable false) when the agent cannot be built,
@@ -38,6 +43,7 @@ from strands.models import BedrockModel
 from agents.cost.boq import NOT_MEASURED, InvalidPlan, assumptions, takeoff
 from agents.cost.negotiation import draft_counter_offer
 from agents.cost.quotes import BadQuote, check_quote
+from agents.cost.textract import QuoteReadError, default_client, read_quote_document
 
 SYSTEM_PROMPT = (
     "You are Naksha's cost assistant for homes in India. You answer questions about the bill of "
@@ -108,8 +114,18 @@ def _model_id(agent: Any) -> str:
     return value if isinstance(value, str) and value else "unknown"
 
 
-def handle(payload: Any, agent_factory: Callable[[list[Any]], Any] = build_agent) -> dict[str, Any]:
-    """Validate the payload, compute the BOQ, and answer the question if there is one."""
+DocumentReader = Callable[[str, str], dict[str, Any]]
+
+
+def handle(
+    payload: Any,
+    agent_factory: Callable[[list[Any]], Any] = build_agent,
+    read_document: DocumentReader | None = None,
+) -> dict[str, Any]:
+    """Validate the payload, compute the BOQ, and answer the question if there is one.
+
+    ``read_document(bucket, key)`` reads a quote file into lines (Textract in production).
+    """
     if not isinstance(payload, dict) or not isinstance(payload.get("plan"), dict):
         return _error("bad_request", "payload.plan must be a plan_json object")
     question = payload.get("question")
@@ -139,6 +155,21 @@ def handle(payload: Any, agent_factory: Callable[[list[Any]], Any] = build_agent
         "not_measured": list(NOT_MEASURED),
     }
     tools = [make_boq_tool(lines)]
+    if quote is not None and "lines" not in quote and isinstance(quote.get("document"), dict):
+        if read_document is None:
+            return _error("not_configured", "reading quote documents is not set up here")
+        doc = quote["document"]
+        try:
+            read = read_document(doc.get("bucket"), doc.get("key"))
+        except QuoteReadError as exc:
+            logger.warning("quote document not read: %s", exc.code)
+            return _error(exc.code, str(exc), exc.retryable)
+        quote = {**{k: v for k, v in quote.items() if k != "document"}, "lines": read["lines"]}
+        out["quote_document"] = {
+            "pages": read["pages"],
+            "partial": read["partial"],
+            "lines_read": len(read["lines"]),
+        }
     if quote is not None:
         try:
             check = check_quote(quote, lines, city.strip().lower())
@@ -191,7 +222,11 @@ agent_factory: Callable[[list[Any]], Any] = build_agent
 
 @app.entrypoint
 def invoke(payload: Any) -> dict[str, Any]:
-    return handle(payload, agent_factory)
+    return handle(payload, agent_factory, _read_with_textract)
+
+
+def _read_with_textract(bucket: str, key: str) -> dict[str, Any]:
+    return read_quote_document(bucket, key, default_client())
 
 
 if __name__ == "__main__":

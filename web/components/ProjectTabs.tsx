@@ -11,6 +11,7 @@ export function ProjectTabs({ projectId }: { projectId: string }) {
     { href: `${base}/boq`, label: "BOQ" },
     { href: `${base}/quotes`, label: "Quotes" },
     { href: `${base}/value`, label: "Rent & resale" },
+    { href: `${base}/renovation`, label: "Renovation" },
     { href: `${base}/care`, label: "Stages & care" },
     { href: `${base}/deviations`, label: "Site deviations" },
     { href: `${base}/studio`, label: "Studio" },

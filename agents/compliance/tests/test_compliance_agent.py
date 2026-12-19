@@ -154,3 +154,82 @@ def test_model_failure_keeps_the_findings(where, code, retryable, caplog):
     assert out["answer_error"]["retryable"] is retryable
     assert "arn:" not in out["answer_error"]["message"]
     assert caplog.records and caplog.records[-1].exc_info
+
+
+# --- lookup_clause: the optional knowledge base tool (fake retriever, no AWS) ---
+
+SAMPLE_PASSAGE = {  # sample data for the test, not a real knowledge base result
+    "id": "dcpr_2034-0001",
+    "source": "dcpr_2034",
+    "clause": "40(1)(a)",
+    "clauses": ["40(1)(a)"],
+    "page": 244,
+    "text": "Every habitable room shall have windows of at least one-sixth of its floor area.",
+    "score": 0.9,
+}
+
+
+def test_lookup_tool_returns_passages_from_the_retriever():
+    seen = {}
+
+    def retrieve(query, k):
+        seen.update(query=query, k=k)
+        return [SAMPLE_PASSAGE]
+
+    lookup = rules_agent.make_lookup_tool(retrieve)
+    assert lookup.tool_name == "lookup_clause"
+    out = lookup("  DCPR 40(1)(a) windows  ")
+    assert seen == {"query": "DCPR 40(1)(a) windows", "k": rules_agent.LOOKUP_RESULTS}
+    assert out == {
+        "passages": [
+            {
+                "source": "dcpr_2034",
+                "clause": "40(1)(a)",
+                "page": 244,
+                "text": SAMPLE_PASSAGE["text"],
+            }
+        ]
+    }
+
+
+def test_lookup_tool_cuts_long_queries_and_refuses_empty_ones():
+    queries = []
+    lookup = rules_agent.make_lookup_tool(lambda q, k: queries.append(q) or [])
+    assert lookup("   ")["error"]
+    lookup("x" * 5000)
+    assert len(queries[0]) == rules_agent.MAX_LOOKUP_CHARS
+
+
+def test_lookup_tool_reports_a_failed_lookup_without_crashing(caplog):
+    from rag.kb import RetrievalError
+
+    def retrieve(_q, _k):
+        raise RetrievalError("ThrottlingException", "slow down", True)
+
+    out = rules_agent.make_lookup_tool(retrieve)("40(1)(a)")
+    assert out == {"passages": [], "error": "the rule lookup failed (ThrottlingException)"}
+    assert "ThrottlingException" in caplog.text
+
+
+def test_lookup_tool_is_offered_only_with_a_retriever():
+    without = fake_factory()
+    rules_agent.handle({"plan": PLAN, "question": "Is the kitchen fine?"}, without)
+    assert [t.tool_name for t in without.seen["tools"]] == ["get_findings"]
+
+    with_kb = fake_factory()
+    out = rules_agent.handle(
+        {"plan": PLAN, "question": "Is the kitchen fine?"}, with_kb, lambda q, k: [SAMPLE_PASSAGE]
+    )
+    assert [t.tool_name for t in with_kb.seen["tools"]] == ["get_findings", "lookup_clause"]
+    # Retrieval never changes the findings: they still come only from the checks.
+    assert out["findings"] == checks.check(PLAN)
+
+
+def test_entrypoint_uses_the_kb_named_in_the_environment(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(rules_agent, "retriever_from_env", lambda: "sentinel-retriever")
+    monkeypatch.setattr(
+        rules_agent, "handle", lambda payload, factory, retrieve: seen.update(r=retrieve) or {}
+    )
+    rules_agent.invoke({"plan": PLAN})
+    assert seen["r"] == "sentinel-retriever"
