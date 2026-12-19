@@ -8,10 +8,11 @@ A question passes when one of the top k chunks the retriever returns
 Usage (after `uv run python -m rag.build` has made rag/cache/chunks.jsonl):
     uv run python -m evals.rag.run_eval                      # BM25 baseline
     uv run python -m evals.rag.run_eval --retriever pkg.mod:factory --k 5 --target 0.9
+    RAG_KB_ID=<id> uv run python -m evals.rag.run_eval --retriever kb   # the Bedrock KB (rag/kb.py)
 
 A custom retriever is `factory(chunks) -> retrieve(question, k) -> list[chunk]`, where each chunk
 is a dict with "source", "clauses" (or "clause") and "text". Exit code 1 when the pass rate is
-below the target, 2 when an input file is missing.
+below the target, 2 when an input file is missing, 3 when the retriever fails.
 """
 
 from __future__ import annotations
@@ -95,9 +96,13 @@ def load_retriever(spec: str, chunks: list[Chunk]) -> Retrieve:
         from evals.rag.bm25 import make_retriever
 
         return make_retriever(chunks)
+    if spec == "kb":
+        from rag.kb import kb_factory
+
+        return kb_factory(chunks)
     module, _, name = spec.partition(":")
     if not module or not name:
-        raise SystemExit(f"--retriever must be 'bm25' or 'module:factory', got {spec!r}")
+        raise SystemExit(f"--retriever must be 'bm25', 'kb' or 'module:factory', got {spec!r}")
     return getattr(importlib.import_module(module), name)(chunks)
 
 
@@ -161,17 +166,27 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--questions", type=Path, default=QUESTIONS)
     parser.add_argument("--chunks", type=Path, default=CHUNKS)
-    parser.add_argument("--retriever", default="bm25", help="'bm25' or 'module:factory'")
+    parser.add_argument("--retriever", default="bm25", help="'bm25', 'kb' or 'module:factory'")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--target", type=float, default=0.9)
     parser.add_argument("--json", action="store_true", help="print the full result as JSON")
     args = parser.parse_args(argv)
-    for path, hint in ((args.questions, ""), (args.chunks, " (run: uv run python -m rag.build)")):
+    # The knowledge base holds its own copy of the chunks, so only local retrievers need the file.
+    needed = [(args.questions, "")]
+    if args.retriever != "kb":
+        needed.append((args.chunks, " (run: uv run python -m rag.build)"))
+    for path, hint in needed:
         if not path.exists():
             print(f"missing {path}{hint}", file=sys.stderr)
             return 2
-    chunks = load_jsonl(args.chunks)
-    summary = evaluate(load_jsonl(args.questions), load_retriever(args.retriever, chunks), args.k)
+    chunks = load_jsonl(args.chunks) if args.retriever != "kb" else []
+    try:
+        summary = evaluate(
+            load_jsonl(args.questions), load_retriever(args.retriever, chunks), args.k
+        )
+    except RuntimeError as exc:  # e.g. rag.kb.RetrievalError: the retriever itself failed
+        print(f"retriever failed: {exc}", file=sys.stderr)
+        return 3
     print(
         json.dumps(summary, indent=2) if args.json else report(summary, args.retriever, args.target)
     )

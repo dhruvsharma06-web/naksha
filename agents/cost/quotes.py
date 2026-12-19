@@ -326,35 +326,62 @@ def _header_columns(row: list[str]) -> dict[str, int] | None:
     return found if needed <= found.keys() else None
 
 
-def lines_from_rows(rows: list[list[str]]) -> list[dict[str, Any]]:
-    """Quote lines from one table: finds the header row, then reads each row under it."""
+def _read_rows(rows: list[list[str]], cols: dict[str, int]) -> list[dict[str, Any]]:
+    out = []
+    for data in rows:
+        cell = {f: (data[c] if c < len(data) else "") for f, c in cols.items()}
+        if not cell["description"].strip() or _num(cell["rate_inr"]) is None:
+            continue  # sub-headings, totals and blank rows
+        out.append(
+            {
+                "line_no": len(out) + 1,
+                "description": cell["description"],
+                "unit": cell["unit"],
+                "quantity": cell["quantity"],
+                "rate_inr": cell["rate_inr"],
+                "amount_inr": cell.get("amount_inr") or None,
+            }
+        )
+    return out
+
+
+def _find_header(rows: list[list[str]]) -> tuple[int, dict[str, int]] | None:
     for h, row in enumerate(rows):
         cols = _header_columns(row)
-        if cols is None:
-            continue
-        out = []
-        for data in rows[h + 1 :]:
-            cell = {f: (data[c] if c < len(data) else "") for f, c in cols.items()}
-            if not cell["description"].strip() or _num(cell["rate_inr"]) is None:
-                continue  # sub-headings, totals and blank rows
-            out.append(
-                {
-                    "line_no": len(out) + 1,
-                    "description": cell["description"],
-                    "unit": cell["unit"],
-                    "quantity": cell["quantity"],
-                    "rate_inr": cell["rate_inr"],
-                    "amount_inr": cell.get("amount_inr") or None,
-                }
-            )
-        return out
-    return []
+        if cols is not None:
+            return h, cols
+    return None
+
+
+def lines_from_rows(rows: list[list[str]]) -> list[dict[str, Any]]:
+    """Quote lines from one table: finds the header row, then reads each row under it."""
+    found = _find_header(rows)
+    if found is None:
+        return []
+    h, cols = found
+    return _read_rows(rows[h + 1 :], cols)
 
 
 def lines_from_textract(response: dict[str, Any]) -> list[dict[str, Any]]:
+    """Quote lines from every table in the response, numbered in order.
+
+    A table without a header row of its own (a quote whose table runs onto the next page) is
+    read with the previous table's columns when it has the same number of columns.
+    """
     lines: list[dict[str, Any]] = []
+    last: tuple[int, dict[str, int]] | None = None  # (column count, header columns)
     for table in textract_tables(response):
-        for line in lines_from_rows(table):
+        width = max((len(r) for r in table), default=0)
+        found = _find_header(table)
+        if found is not None:
+            h, cols = found
+            rows = table[h + 1 :]
+            last = (width, cols)
+        elif last is not None and last[0] == width:
+            rows, cols = table, last[1]
+        else:
+            continue
+        for line in _read_rows(rows, cols):
             lines.append({**line, "line_no": len(lines) + 1})
     return lines
 

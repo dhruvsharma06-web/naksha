@@ -16,6 +16,7 @@ const PAGES = [
   "/projects/sample-2bhk/boq",
   "/projects/sample-2bhk/quotes",
   "/projects/sample-2bhk/value",
+  "/projects/sample-2bhk/renovation",
   "/projects/sample-2bhk/care",
   "/projects/sample-2bhk/deviations",
   "/projects/sample-2bhk/studio",

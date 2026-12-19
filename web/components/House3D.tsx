@@ -23,6 +23,7 @@ import {
   type WalkButtons,
 } from "@/lib/plan/walk";
 import { roomColour, roomLabel } from "@/lib/ui/rooms";
+import { userMessage } from "@/lib/ui/safe";
 
 export const SLAB_M = 0.12;
 const HIGHLIGHT = "#ef4444";
@@ -37,6 +38,11 @@ export interface House3DProps {
   flagged?: ReadonlySet<string>;
   /** File name for the .glb download; the download button is hidden when it is not set. */
   exportName?: string;
+  /**
+   * Sends the exported .glb to Site Watch (live mode only) and resolves when it is saved. The
+   * "Send to Site Watch" button is shown only when this is set.
+   */
+  onSaveModel?: (model: Blob) => Promise<void>;
   onSelect?: (id: string | null) => void;
   className?: string;
 }
@@ -139,11 +145,12 @@ function downloadBlob(name: string, blob: Blob) {
 
 const overlayBtn = "rounded-md border border-stone-300 bg-white/90 px-2.5 py-1 text-sm shadow-sm hover:bg-white disabled:opacity-50";
 
-export default function House3D({ plan, upToLevel, highlight, flagged, exportName, onSelect, className }: House3DProps) {
+export default function House3D({ plan, upToLevel, highlight, flagged, exportName, onSaveModel, onSelect, className }: House3DProps) {
   // The level being walked, or null. Walk mode is on only while that floor is the one shown.
   const [walkLevel, setWalkLevel] = useState<number | null>(null);
   const [exportMsg, setExportMsg] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const houseRef = useRef<THREE.Group>(null);
   const [walkRoom, setWalkRoom] = useState<string | null>(null);
   const input = useRef<{ keys: Set<string>; buttons: WalkButtons }>({
@@ -202,23 +209,48 @@ export default function House3D({ plan, upToLevel, highlight, flagged, exportNam
     };
   }, [keysOn]);
 
-  async function exportGlb() {
-    if (!exportName) return;
-    setExportMsg(null);
+  /** The visible house as a binary glTF, or null with a message when it cannot be made. */
+  async function makeGlb(): Promise<Blob | null> {
     const house = houseRef.current;
     if (!house) {
       setExportMsg("The 3D view is not ready yet. Try again in a moment.");
-      return;
+      return null;
     }
+    // loaded only when needed: the exporter is not part of the page's normal download
+    const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
+    const result = await new GLTFExporter().parseAsync(house, { binary: true, onlyVisible: true });
+    if (!(result instanceof ArrayBuffer)) throw new Error("the exporter did not return a binary file");
+    return new Blob([result], { type: "model/gltf-binary" });
+  }
+
+  async function exportGlb() {
+    if (!exportName) return;
+    setExportMsg(null);
+    setSavedMsg(null);
     setExporting(true);
     try {
-      // loaded only when needed: the exporter is not part of the page's normal download
-      const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
-      const result = await new GLTFExporter().parseAsync(house, { binary: true, onlyVisible: true });
-      if (!(result instanceof ArrayBuffer)) throw new Error("the exporter did not return a binary file");
-      downloadBlob(exportName, new Blob([result], { type: "model/gltf-binary" }));
+      const blob = await makeGlb();
+      if (blob) downloadBlob(exportName, blob);
     } catch (err) {
       setExportMsg(`Could not make the 3D file: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function sendGlb() {
+    if (!onSaveModel) return;
+    setExportMsg(null);
+    setSavedMsg(null);
+    setExporting(true);
+    try {
+      const blob = await makeGlb();
+      if (blob) {
+        await onSaveModel(blob);
+        setSavedMsg("Sent to Site Watch. Site photos will be compared with this model.");
+      }
+    } catch (err) {
+      setExportMsg(`Could not send the 3D model: ${userMessage(err)}`);
     } finally {
       setExporting(false);
     }
@@ -308,10 +340,22 @@ export default function House3D({ plan, upToLevel, highlight, flagged, exportNam
           <button type="button" className={overlayBtn} disabled={exporting} onClick={exportGlb}>
             Download 3D model (.glb)
           </button>
+          {onSaveModel && (
+            <button type="button" className={overlayBtn} disabled={exporting} onClick={sendGlb} data-testid="send-glb">
+              Send to Site Watch
+            </button>
+          )}
           <p data-testid="glb-note" className="rounded bg-white/90 p-1 text-xs text-stone-600">
-            Saved to this device only. Sending it to Site Watch is not built yet. Includes the floors shown; pick the top floor for the
-            whole house.
+            {onSaveModel
+              ? "Download keeps a copy on this device; Send to Site Watch saves it with this design. "
+              : "Saved to this device only. Sending it to Site Watch needs the live API. "}
+            Includes the floors shown; pick the top floor for the whole house.
           </p>
+          {savedMsg && (
+            <p role="status" className="rounded bg-green-50 p-1 text-xs text-green-800">
+              {savedMsg}
+            </p>
+          )}
           {exportMsg && (
             <p role="alert" className="rounded bg-red-50 p-1 text-xs text-red-800">
               {exportMsg}

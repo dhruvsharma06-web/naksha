@@ -2,8 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ApiError,
   HttpApi,
+  MAX_MODEL_BYTES,
   SampleApi,
+  quoteResultFromJob,
+  saveDesignModel,
+  uploadToPresignedPost,
   uploadToPresignedUrl,
+  valuationFromJob,
   waitForJob,
   type FetchLike,
   type JobStatus,
@@ -215,5 +220,123 @@ describe("waitForJob", () => {
     const ac = new AbortController();
     ac.abort();
     await expect(waitForJob(stuck, "j", { sleep, signal: ac.signal })).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("upload and job calls proposed in CR-15, CR-21, CR-22 and CR-23", () => {
+  it("calls the proposed endpoints with the documented bodies", async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => json(200, { job_id: "j1", glb_url: "https://cdn.example.test/m.glb" }));
+    const api = new HttpApi("https://api.example.test", fetchImpl, async () => "tok");
+    await api.createUpload("p 1", { purpose: "design_model", content_type: "model/gltf-binary", size_bytes: 10 });
+    await api.attachDesignModel("p1", 2, "u1");
+    await api.submitQuote("p1", "u2");
+    await api.startValuation("p1", { version: 1, listings: [] });
+    const calls = fetchImpl.mock.calls.map(([url, init]) => [url, init?.method, JSON.parse(String(init?.body))]);
+    expect(calls).toEqual([
+      ["https://api.example.test/projects/p%201/uploads", "POST", { purpose: "design_model", content_type: "model/gltf-binary", size_bytes: 10 }],
+      ["https://api.example.test/projects/p1/designs/2/model", "POST", { upload_id: "u1" }],
+      ["https://api.example.test/projects/p1/quotes", "POST", { upload_id: "u2" }],
+      ["https://api.example.test/projects/p1/valuation", "POST", { version: 1, listings: [] }],
+    ]);
+  });
+});
+
+describe("uploadToPresignedPost", () => {
+  const ticket = { url: "https://bucket.s3.example.test/", fields: { key: "p1/m.glb", policy: "abc" }, max_bytes: 100 };
+  const model = new Blob(["glb bytes"], { type: "model/gltf-binary" });
+
+  it("POSTs the form fields first and the file last, without the API token", async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(null, { status: 204 }));
+    await uploadToPresignedPost(ticket, model, fetchImpl);
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe("https://bucket.s3.example.test/");
+    expect(init?.method).toBe("POST");
+    expect(init?.headers).toBeUndefined();
+    const form = init?.body as FormData;
+    expect([...form.keys()]).toEqual(["key", "policy", "file"]);
+    expect(form.get("key")).toBe("p1/m.glb");
+  });
+
+  it("refuses a non-https address and an empty or too large file, without sending anything", async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(null, { status: 204 }));
+    for (const url of ["http://bucket.s3.example.test/", "not a url"]) {
+      await expect(uploadToPresignedPost({ ...ticket, url }, model, fetchImpl)).rejects.toMatchObject({ code: "bad_upload_url" });
+    }
+    await expect(uploadToPresignedPost(ticket, new Blob([]), fetchImpl)).rejects.toMatchObject({ code: "too_large", retryable: false });
+    await expect(uploadToPresignedPost({ ...ticket, max_bytes: 3 }, model, fetchImpl)).rejects.toMatchObject({ code: "too_large" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("an expired form (403), a server error or a network failure can be retried; a bad request cannot", async () => {
+    for (const [status, retryable] of [[403, true], [503, true], [429, true], [400, false]] as const) {
+      const err = uploadToPresignedPost(ticket, model, async () => new Response("<Error/>", { status }));
+      await expect(err).rejects.toMatchObject({ status, code: `upload_${status}`, retryable });
+    }
+    const down = uploadToPresignedPost(ticket, model, async () => {
+      throw new TypeError("fetch failed");
+    });
+    await expect(down).rejects.toMatchObject({ code: "network_error", retryable: true });
+  });
+});
+
+describe("saveDesignModel", () => {
+  function fakeApi(glbUrl: unknown = "https://cdn.example.test/p1/2.glb") {
+    return {
+      createUpload: vi.fn(async () => ({ upload_id: "u1", url: "https://bucket.s3.example.test/", fields: { key: "k" }, expires_in: 300, max_bytes: MAX_MODEL_BYTES })),
+      attachDesignModel: vi.fn(async () => ({ glb_url: glbUrl })),
+    };
+  }
+  const model = new Blob(["glb"], { type: "model/gltf-binary" });
+
+  it("asks for an upload ticket, sends the model, then attaches it to the design", async () => {
+    const api = fakeApi();
+    const fetchImpl = vi.fn<FetchLike>(async () => new Response(null, { status: 204 }));
+    await expect(saveDesignModel(api as unknown as NakshaApi, "p1", 2, model, fetchImpl)).resolves.toBe("https://cdn.example.test/p1/2.glb");
+    expect(api.createUpload).toHaveBeenCalledWith("p1", { purpose: "design_model", content_type: "model/gltf-binary", size_bytes: 3 });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(api.attachDesignModel).toHaveBeenCalledWith("p1", 2, "u1");
+  });
+
+  it("refuses an empty or too large model before calling the API", async () => {
+    const api = fakeApi();
+    await expect(saveDesignModel(api as unknown as NakshaApi, "p1", 2, new Blob([]))).rejects.toMatchObject({ code: "bad_file" });
+    const big = { size: MAX_MODEL_BYTES + 1 } as Blob;
+    await expect(saveDesignModel(api as unknown as NakshaApi, "p1", 2, big)).rejects.toMatchObject({ code: "too_large" });
+    expect(api.createUpload).not.toHaveBeenCalled();
+  });
+
+  it("does not attach when the upload fails, and rejects a reply without the model address", async () => {
+    const api = fakeApi();
+    const failed = saveDesignModel(api as unknown as NakshaApi, "p1", 2, model, async () => new Response(null, { status: 500 }));
+    await expect(failed).rejects.toMatchObject({ code: "upload_500" });
+    expect(api.attachDesignModel).not.toHaveBeenCalled();
+    const blank = saveDesignModel(fakeApi("") as unknown as NakshaApi, "p1", 2, model, async () => new Response(null, { status: 204 }));
+    await expect(blank).rejects.toMatchObject({ code: "bad_response" });
+  });
+});
+
+describe("job results", () => {
+  it("accepts results in the CR-21 and CR-23 shapes", () => {
+    const quotes = loadFixture<Record<string, unknown>>("quote_check_sample.json");
+    const values = loadFixture<Record<string, unknown>>("valuation_sample.json");
+    expect(quoteResultFromJob(quotes["sample-2bhk"])).toBeTruthy();
+    expect(valuationFromJob(values["sample-2bhk"])).toBeTruthy();
+  });
+
+  it("a result in the wrong shape is an error, not a blank page", () => {
+    for (const bad of [null, {}, "text", { check: 1 }]) {
+      expect(() => quoteResultFromJob(bad)).toThrow(ApiError);
+      expect(() => valuationFromJob(bad)).toThrow(ApiError);
+    }
+  });
+});
+
+describe("SampleApi live-only calls", () => {
+  it("say they need the live API instead of pretending to work", async () => {
+    const api = new SampleApi(async () => new Response("", { status: 404 }));
+    await expect(api.createUpload()).rejects.toBeInstanceOf(ApiError);
+    await expect(api.attachDesignModel()).rejects.toBeInstanceOf(ApiError);
+    await expect(api.submitQuote()).rejects.toBeInstanceOf(ApiError);
+    await expect(api.startValuation()).rejects.toBeInstanceOf(ApiError);
   });
 });

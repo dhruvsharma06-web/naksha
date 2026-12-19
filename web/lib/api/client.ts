@@ -9,6 +9,7 @@
 import type { components } from "./types";
 import { readQuoteResult, type QuoteResult } from "../ui/quotes";
 import { readValuation, type Valuation } from "../ui/valuation";
+import { readRenovation, type Renovation } from "../ui/renovation";
 import type { Plan } from "../plan/types";
 
 type S = components["schemas"];
@@ -69,6 +70,54 @@ export interface NakshaApi {
   /** The owner approves a counter-offer; only then is it sent. */
   approveNegotiation(negotiationId: string): Promise<{ sent: boolean }>;
   getJob(jobId: string): Promise<JobStatus>;
+  // --- Proposed endpoints, not in openapi.yaml yet (docs/contract-change-requests.md). The web
+  // calls them only in live mode; types are hand-written to the CR shapes until the contract
+  // lands and `npm run gen:types` replaces them.
+  /** CR-15: a presigned POST for one file. */
+  createUpload(projectId: string, req: UploadRequest): Promise<UploadTicket>;
+  /** CR-22: make an uploaded .glb the design's 3D model; the server sets `glb_url`. */
+  attachDesignModel(projectId: string, version: number, uploadId: string): Promise<{ glb_url: string }>;
+  /** CR-21 with CR-15: check an uploaded quote; the job result is read with `quoteResultFromJob`. */
+  submitQuote(projectId: string, uploadId: string): Promise<{ job_id: string }>;
+  /** CR-23: estimate rent and resale; the job result is read with `valuationFromJob`. */
+  startValuation(projectId: string, req: ValuationRequest): Promise<{ job_id: string }>;
+}
+
+/** CR-15 upload purposes, plus `design_model` from CR-22. */
+export type UploadPurpose = "room_photo" | "plan_image" | "quote" | "site_photo" | "model_render" | "design_model";
+
+export interface UploadRequest {
+  purpose: UploadPurpose;
+  content_type: string;
+  size_bytes: number;
+}
+
+/** CR-15 `201`: an S3 presigned POST. */
+export interface UploadTicket {
+  upload_id: string;
+  url: string;
+  fields: Record<string, string>;
+  expires_in: number;
+  max_bytes: number;
+}
+
+/** CR-23 request. Listings are entered by the owner (PRD F8.1). */
+export interface ValuationRequest {
+  version: number;
+  listings: {
+    id?: string;
+    kind: "rent" | "sale";
+    locality: string;
+    carpet_area_m2: number;
+    bedrooms: number;
+    bathrooms: number;
+    price_inr: number;
+    source: string;
+    floor?: number;
+    age_years?: number;
+  }[];
+  locality?: string;
+  question?: string;
 }
 
 /** `POST /projects/{id}/photos`: a presigned S3 URL (expires in 15 minutes) and the new photo id. */
@@ -168,6 +217,95 @@ export class HttpApi implements NakshaApi {
   getJob(jobId: string) {
     return this.call<JobStatus>("GET", `/jobs/${enc(jobId)}`);
   }
+  createUpload(projectId: string, req: UploadRequest) {
+    return this.call<UploadTicket>("POST", `/projects/${enc(projectId)}/uploads`, req);
+  }
+  attachDesignModel(projectId: string, version: number, uploadId: string) {
+    return this.call<{ glb_url: string }>("POST", `/projects/${enc(projectId)}/designs/${version}/model`, { upload_id: uploadId });
+  }
+  submitQuote(projectId: string, uploadId: string) {
+    return this.call<{ job_id: string }>("POST", `/projects/${enc(projectId)}/quotes`, { upload_id: uploadId });
+  }
+  startValuation(projectId: string, req: ValuationRequest) {
+    return this.call<{ job_id: string }>("POST", `/projects/${enc(projectId)}/valuation`, req);
+  }
+}
+
+/**
+ * Sends a file to a CR-15 presigned POST. The form fields come first and the file last, as S3
+ * requires. Like the PUT upload, the URL must be https and the API's token is never sent.
+ */
+export async function uploadToPresignedPost(
+  ticket: Pick<UploadTicket, "url" | "fields" | "max_bytes">,
+  file: Blob,
+  fetchImpl: FetchLike = (i, init) => fetch(i, init),
+): Promise<void> {
+  let url: URL;
+  try {
+    url = new URL(ticket.url);
+  } catch {
+    throw new ApiError(0, "bad_upload_url", "the API sent an upload address that is not a URL", false);
+  }
+  if (url.protocol !== "https:") {
+    throw new ApiError(0, "bad_upload_url", "the API sent an upload address that is not https", false);
+  }
+  if (file.size === 0 || file.size > ticket.max_bytes) {
+    throw new ApiError(0, "too_large", `the file must be 1 to ${ticket.max_bytes} bytes`, false);
+  }
+  const form = new FormData();
+  for (const [k, v] of Object.entries(ticket.fields ?? {})) form.append(k, v);
+  form.append("file", file);
+  let res: Response;
+  try {
+    res = await fetchImpl(url.toString(), { method: "POST", body: form });
+  } catch (err) {
+    throw new ApiError(0, "network_error", `could not upload the file: ${String(err)}`, true);
+  }
+  if (!res.ok) {
+    // S3 answers 403 when the presigned form has expired; a new upload ticket fixes that.
+    const retryable = res.status === 403 || res.status >= 500 || res.status === 408 || res.status === 429;
+    throw new ApiError(res.status, `upload_${res.status}`, `the upload failed (${res.status} ${res.statusText})`.trim(), retryable);
+  }
+}
+
+/** CR-22 limit for a design's .glb. */
+export const MAX_MODEL_BYTES = 50_000_000;
+
+/** Uploads a design's 3D model and attaches it to the design (CR-15 + CR-22); returns `glb_url`. */
+export async function saveDesignModel(
+  api: NakshaApi,
+  projectId: string,
+  version: number,
+  model: Blob,
+  fetchImpl?: FetchLike,
+): Promise<string> {
+  if (model.size === 0) throw new ApiError(0, "bad_file", "the 3D model is empty", false);
+  if (model.size > MAX_MODEL_BYTES) {
+    throw new ApiError(0, "too_large", "the 3D model is larger than 50 MB; show fewer floors and try again", false);
+  }
+  const ticket = await api.createUpload(projectId, {
+    purpose: "design_model",
+    content_type: "model/gltf-binary",
+    size_bytes: model.size,
+  });
+  await uploadToPresignedPost(ticket, model, fetchImpl);
+  const { glb_url } = await api.attachDesignModel(projectId, version, ticket.upload_id);
+  if (typeof glb_url !== "string" || !glb_url) throw new ApiError(200, "bad_response", "the API did not return the model's address", true);
+  return glb_url;
+}
+
+/** The CR-21 job result as a checked QuoteResult; a wrong shape is an error, never a blank page. */
+export function quoteResultFromJob(result: unknown): QuoteResult {
+  const r = readQuoteResult(result);
+  if (!r) throw new ApiError(200, "bad_response", "the quote check result is not in the expected shape", true);
+  return r;
+}
+
+/** The CR-23 job result as a checked Valuation. */
+export function valuationFromJob(result: unknown): Valuation {
+  const v = readValuation(result);
+  if (!v) throw new ApiError(200, "bad_response", "the valuation result is not in the expected shape", true);
+  return v;
 }
 
 /**
@@ -278,6 +416,18 @@ export class SampleApi implements NakshaApi {
   async approveNegotiation(): Promise<{ sent: boolean }> {
     throw NOT_AVAILABLE("Approving a counter-offer");
   }
+  async createUpload(): Promise<UploadTicket> {
+    throw NOT_AVAILABLE("Uploading a file");
+  }
+  async attachDesignModel(): Promise<{ glb_url: string }> {
+    throw NOT_AVAILABLE("Saving the 3D model");
+  }
+  async submitQuote(): Promise<{ job_id: string }> {
+    throw NOT_AVAILABLE("Checking a quote");
+  }
+  async startValuation(): Promise<{ job_id: string }> {
+    throw NOT_AVAILABLE("Estimating rent and resale");
+  }
 
   /**
    * The sample quote check (fixtures/quote_check_sample.json), or null for a project without one.
@@ -304,6 +454,20 @@ export class SampleApi implements NakshaApi {
     if (!all || !(projectId in all)) return null;
     const result = readValuation(all[projectId]);
     if (!result) throw new ApiError(500, "bad_sample", "the sample valuation is not in the expected shape", false);
+    return result;
+  }
+
+  /**
+   * The sample renovation (fixtures/renovation_sample.json: a made-up flat sketched by the owner
+   * and a made-up change list), or null for a project without one. Sample mode only: the
+   * contract has no renovation endpoint yet (CR-24).
+   */
+  async renovation(projectId: string): Promise<Renovation | null> {
+    this.project(projectId);
+    const all = await this.file<Record<string, unknown> | null>("renovation_sample.json", null);
+    if (!all || !(projectId in all)) return null;
+    const result = readRenovation(all[projectId]);
+    if (!result) throw new ApiError(500, "bad_sample", "the sample renovation is not in the expected shape", false);
     return result;
   }
 

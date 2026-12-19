@@ -27,6 +27,18 @@ The text starts with a header line (`DCPR 2034 (Greater Mumbai) | Regulation 37 
 
 Known limit: a clause written inline after another, such as `(ii) Height-(i) The minimum ...`, keeps the outer label, so DCPR Table 15 is labelled `37(2)(iii)` and `Table 15` rather than `37(2)(ii)`. Search by the table label.
 
+## Bedrock Knowledge Base (`kb.py`)
+
+```bash
+uv run python -m rag.kb export --out rag/cache/kb   # one .txt + .txt.metadata.json per chunk
+RAG_KB_ID=<kb id> uv run python -m evals.rag.run_eval --retriever kb   # score the real KB
+```
+
+Each file holds one chunk; its metadata keeps `chunk_id`, `source`, `clause`, `clauses` and `page`, so
+results map back to citations. Set the KB's chunking strategy to **none** (the files are already
+chunks). `make_kb_retriever` calls `bedrock-agent-runtime` `retrieve`; the compliance agent uses it
+for its `lookup_clause` tool when `RAG_KB_ID` is set. Tests use a fake client.
+
 ## Not done here
 
-Upload to S3 and a Bedrock Knowledge Base is joint work (needs the AWS account). The Vastu guide must not go to a shared bucket (see `SOURCES.md`); a Knowledge Base has to fetch it from its URL or use a source with a clear licence.
+Creating the S3 bucket and the Knowledge Base, and syncing it, is joint work (needs the AWS account). The Vastu guide must not go to a shared bucket (see `SOURCES.md`); a Knowledge Base has to fetch it from its URL or use a source with a clear licence.

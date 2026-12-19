@@ -56,6 +56,7 @@ Plaster deducts every opening in full on each face and adds no reveals. IS 1200 
 - Only Mumbai has rates. Other cities return `no_benchmark` for every line.
 - Doors and windows have no rate yet (the schedule measures them per m², the BOQ per piece).
 - A line is never guessed: brickwork without a thickness, or plaster without internal or external, is `no_match` with the reason.
+- Uploaded quotes (PDF or photo) are read with Textract (`textract.py`): images with `analyze_document`, PDFs with an async job (up to 50 pages, 120 s). Tables become quote lines through the same parser as typed lines; a table that continues on the next page without its header keeps the previous header when it has as many columns. Send `{"quote": {"document": {"bucket", "key"}}}`; the reply adds `quote_document: {pages, partial, lines_read}`.
 - `fixtures/quote_sample.json` is a made-up quote; `fixtures/quote_check_sample.json` is the real output of the check on it. Regenerate with `uv run python -m agents.cost.sample`.
 
 ## Needs from Dhruv
@@ -63,6 +64,6 @@ Plaster deducts every opening in full on each face and adds no reveals. IS 1200 
 - `COST_MODEL_ID` added to `.env.example` (name only).
 - An AgentCore deploy for this agent.
 - The API route `GET /projects/{id}/boq` calling `takeoff`.
-- Quotes: the upload (CR-15), Textract on the uploaded file, the quote job calling this agent, and the job result shape (CR-21).
+- Quotes: the upload (CR-15), IAM for Textract (`AnalyzeDocument`, `StartDocumentAnalysis`, `GetDocumentAnalysis`) and S3 read on the upload bucket, the quote job calling this agent, and the job result shape (CR-21).
 - Approval: `request_owner_approval` and the send over End User Messaging after `POST /negotiations/{id}/approve` (with CR-1).
 - The rates table in Aurora (PRD entity RateBenchmark), seeded from `rates/`.

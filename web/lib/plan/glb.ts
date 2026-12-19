@@ -1,5 +1,5 @@
 // Helpers for the 3D model download (F2.4). The model is exported in the browser only; sending it
-// to S3 is not built (docs/contract-change-requests.md CR-22).
+// to S3 goes through saveDesignModel in lib/api/client.ts (proposed in CR-15 and CR-22).
 
 export class GlbError extends Error {}
 

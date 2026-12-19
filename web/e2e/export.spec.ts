@@ -16,7 +16,7 @@ test("downloads the 2BHK model as .glb", async ({ page }) => {
   await page.goto("/projects/sample-2bhk/designs/1");
   await page.getByRole("tab", { name: "3D" }).click();
   await expect(page.getByTestId("house-3d").locator("canvas")).toBeVisible();
-  await expect(page.getByTestId("glb-note")).toContainText("not built yet");
+  await expect(page.getByTestId("glb-note")).toContainText("needs the live API");
   const out = await download(page);
   expect(out.name).toBe("naksha-sample-2bhk-v1-up-to-floor-0.glb");
   expect(out.json.asset.version).toBe("2.0");

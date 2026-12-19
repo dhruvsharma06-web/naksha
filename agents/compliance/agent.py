@@ -20,6 +20,10 @@ Payload ``{"plan": plan_json, "question"?: str}``.
   built, or ``model_unavailable`` (retryable true) when the model call fails. Both are logged.
 - Bad input: ``{"error": {"code", "message", "retryable"}}`` with code ``bad_request`` or
   ``plan_invalid``.
+
+When ``RAG_KB_ID`` names a Bedrock knowledge base (rag/kb.py), the model also gets a
+``lookup_clause`` tool that returns the rule text behind a clause, so it can quote the
+regulation. Findings still come only from ``checks.check``: retrieval never adds a finding.
 """
 
 from __future__ import annotations
@@ -36,6 +40,7 @@ from strands.models import BedrockModel
 from agents.compliance.checks import NOT_CHECKED, check, rules_checked
 from agents.compliance.rules import sources
 from agents.cost.boq import InvalidPlan
+from rag.kb import RetrievalError, Retrieve, retriever_from_env
 
 SYSTEM_PROMPT = (
     "You are Naksha's building-rules assistant for homes in Mumbai. You explain the findings "
@@ -43,8 +48,12 @@ SYSTEM_PROMPT = (
     "tool and name the clause and page for each point you make; never add a rule, clause or "
     "limit that the tool did not give. DCPR 2034 findings are regulations; Vastu findings are "
     "traditional advice, so say so. If the tool does not cover what is asked (anything in "
-    "not_checked), say it was not checked. Answer in a few short sentences."
+    "not_checked), say it was not checked. If a lookup_clause tool is available, you may use it "
+    "to quote the exact rule text for a clause; quote only text it returns. Answer in a few "
+    "short sentences."
 )
+LOOKUP_RESULTS = 3
+MAX_LOOKUP_CHARS = 500
 MAX_QUESTION_CHARS = 2000
 DEFAULT_REGION = "ap-south-1"
 logger = logging.getLogger(__name__)
@@ -81,6 +90,39 @@ def make_findings_tool(findings: list[dict[str, Any]]) -> Any:
     return get_findings
 
 
+def make_lookup_tool(retrieve: Retrieve) -> Any:
+    """A tool that returns the rule passages a knowledge base finds for a query."""
+
+    @tool
+    def lookup_clause(query: str) -> dict[str, Any]:
+        """The text of the building rules that match a query, with source, clause and page.
+
+        Use a clause number and topic as the query, e.g. "DCPR 37(1) habitable room area".
+        Returns up to three passages. Quote only what these passages say.
+        """
+        if not isinstance(query, str) or not query.strip():
+            return {"passages": [], "error": "the query must be a non-empty string"}
+        query = query.strip()[:MAX_LOOKUP_CHARS]
+        try:
+            hits = retrieve(query, LOOKUP_RESULTS)
+        except RetrievalError as exc:
+            logger.warning("clause lookup failed: %s", exc.code)
+            return {"passages": [], "error": f"the rule lookup failed ({exc.code})"}
+        return {
+            "passages": [
+                {
+                    "source": h.get("source", ""),
+                    "clause": h.get("clause", ""),
+                    "page": h.get("page"),
+                    "text": h.get("text", ""),
+                }
+                for h in hits
+            ]
+        }
+
+    return lookup_clause
+
+
 def build_agent(tools: list[Any]) -> Agent:
     """Build the real agent. The model id comes from the environment, never from code."""
     model_id = os.environ.get("COMPLIANCE_MODEL_ID", "").strip()
@@ -101,8 +143,15 @@ def _model_id(agent: Any) -> str:
     return value if isinstance(value, str) and value else "unknown"
 
 
-def handle(payload: Any, agent_factory: Callable[[list[Any]], Any] = build_agent) -> dict[str, Any]:
-    """Validate the payload, check the plan, and answer the question if there is one."""
+def handle(
+    payload: Any,
+    agent_factory: Callable[[list[Any]], Any] = build_agent,
+    retrieve: Retrieve | None = None,
+) -> dict[str, Any]:
+    """Validate the payload, check the plan, and answer the question if there is one.
+
+    ``retrieve`` (optional) adds the lookup_clause tool; without it the model has the findings only.
+    """
     if not isinstance(payload, dict) or not isinstance(payload.get("plan"), dict):
         return _error("bad_request", "payload.plan must be a plan_json object")
     question = payload.get("question")
@@ -131,7 +180,10 @@ def handle(payload: Any, agent_factory: Callable[[list[Any]], Any] = build_agent
     # Model failures keep the findings and report the error. The client sees only the exception
     # type; the full exception goes to the logs.
     try:
-        agent = agent_factory([make_findings_tool(findings)])
+        tools = [make_findings_tool(findings)]
+        if retrieve is not None:
+            tools.append(make_lookup_tool(retrieve))
+        agent = agent_factory(tools)
     except Exception as exc:  # configuration: retrying cannot help
         logger.exception("compliance agent could not be built")
         out["answer_error"] = {
@@ -169,7 +221,7 @@ agent_factory: Callable[[list[Any]], Any] = build_agent
 
 @app.entrypoint
 def invoke(payload: Any) -> dict[str, Any]:
-    return handle(payload, agent_factory)
+    return handle(payload, agent_factory, retriever_from_env())
 
 
 if __name__ == "__main__":
