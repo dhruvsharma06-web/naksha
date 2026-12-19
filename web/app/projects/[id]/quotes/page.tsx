@@ -16,6 +16,7 @@ import {
   type LineStatus,
   type QuoteCheck,
 } from "@/lib/ui/quotes";
+import { safeHttpUrl } from "@/lib/ui/safe";
 import { useAsync } from "@/lib/ui/useAsync";
 
 const BADGE: Record<LineStatus, string> = {
@@ -112,6 +113,7 @@ function QuoteView({ projectId, check, offer }: { projectId: string; check: Quot
 
 function LineRow({ line }: { line: CheckedLine }) {
   const b = line.benchmark;
+  const sourceHref = b ? safeHttpUrl(b.source_url) : null;
   const notes = lineNotes(line);
   return (
     <tr className="border-t border-stone-100 align-top" data-testid={`quote-line-${line.line_no}`} data-status={line.status}>
@@ -138,8 +140,8 @@ function LineRow({ line }: { line: CheckedLine }) {
               {formatRate(b.low_inr)} – {formatRate(b.high_inr)} per {b.unit}
             </div>
             <div className="text-stone-500">
-              {b.source_url ? (
-                <a href={b.source_url} target="_blank" rel="noopener noreferrer" className="underline">
+              {sourceHref ? (
+                <a href={sourceHref} target="_blank" rel="noopener noreferrer" className="underline">
                   {b.source}
                 </a>
               ) : (

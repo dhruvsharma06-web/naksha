@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FilePick } from "@/components/studio/FilePick";
 import { getApi, uploadToPresignedUrl } from "@/lib/api/client";
+import { userMessage } from "@/lib/ui/safe";
 
 type Step = { kind: "idle" } | { kind: "busy"; what: string } | { kind: "done"; photoId: string } | { kind: "error"; message: string };
 
@@ -31,7 +32,7 @@ export function SitePhotoUpload({ projectId, onUploaded }: { projectId: string; 
       setPickerKey((k) => k + 1);
       onUploaded?.();
     } catch (err) {
-      setStep({ kind: "error", message: err instanceof Error ? err.message : String(err) });
+      setStep({ kind: "error", message: userMessage(err) });
     }
   }
 

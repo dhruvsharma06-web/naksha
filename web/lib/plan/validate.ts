@@ -3,12 +3,14 @@
 // validation (overlaps, reachability, openings) is the Python validator on the server
 // (agents/common/plan_validator.py); this file does not try to repeat it.
 
-import Ajv2020 from "ajv/dist/2020";
-import schema from "../generated/plan.schema.json";
+// The validator is precompiled by scripts/sync-contracts.mjs (ajv standalone), because the page
+// Content-Security-Policy does not allow eval and ajv.compile would use new Function.
+import validatePlan from "../generated/plan-validator.js";
 import type { Plan } from "./types";
 
-const ajv = new Ajv2020({ allErrors: true, strict: false });
-const check = ajv.compile<Plan>(schema);
+type ErrorObject = { instancePath?: string; message?: string };
+type PlanCheck = ((value: unknown) => value is Plan) & { errors?: ErrorObject[] | null };
+const check = validatePlan as unknown as PlanCheck;
 
 export interface SchemaIssue {
   path: string;

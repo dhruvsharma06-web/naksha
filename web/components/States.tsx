@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ApiError } from "@/lib/api/client";
+import { userMessage } from "@/lib/ui/safe";
 
 export function Loading({ what = "Loading" }: { what?: string }) {
   return (
@@ -14,7 +15,7 @@ export function ErrorBox({ error, onRetry }: { error: Error; onRetry?: () => voi
   return (
     <div role="alert" data-testid="error" className="m-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
       <p className="font-medium">{api?.code === "sample_mode" ? "Not available in sample mode" : "Something went wrong"}</p>
-      <p className="mt-1">{error.message}</p>
+      <p className="mt-1">{userMessage(error)}</p>
       {onRetry && (api?.retryable ?? true) && (
         <button onClick={onRetry} className="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-white hover:bg-red-800">
           Retry

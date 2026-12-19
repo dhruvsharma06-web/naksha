@@ -31,10 +31,9 @@ import {
 import { floorStats, snap, wallDirection, wallLength } from "@/lib/plan/geometry";
 import { checkPlanShape } from "@/lib/plan/validate";
 import { roomLabel } from "@/lib/ui/rooms";
+import { checkJsonImport, userMessage } from "@/lib/ui/safe";
 
 const STORAGE_KEY = "naksha.editor.v1";
-const MAX_IMPORT_BYTES = 2_000_000;
-
 function isFloor(f: unknown): f is EditorDoc["floors"][number] {
   const x = f as Record<string, unknown>;
   return !!x && typeof x.level === "number" && Array.isArray(x.rooms) && Array.isArray(x.openings);
@@ -141,13 +140,14 @@ export default function EditorApp() {
       if (r.ok) load({ ...r.doc, source: file }, `Loaded sample ${file}. Walls are regenerated from the rooms; columns are not kept.`);
       else setMessage({ kind: "error", text: r.reason });
     } catch (e) {
-      setMessage({ kind: "error", text: String(e) });
+      setMessage({ kind: "error", text: userMessage(e) });
     }
   }
 
   async function importFile(file: File) {
-    if (file.size > MAX_IMPORT_BYTES) {
-      setMessage({ kind: "error", text: "That file is larger than 2 MB; a plan_json is much smaller." });
+    const fc = checkJsonImport(file);
+    if (!fc.ok) {
+      setMessage({ kind: "error", text: fc.message });
       return;
     }
     try {

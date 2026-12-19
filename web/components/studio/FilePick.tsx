@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { checkSignature, SNIFF_BYTES } from "@/lib/ui/safe";
 import { checkUpload, formatBytes, resizeTarget, UPLOAD_RULES, type UploadPurpose } from "@/lib/ui/studio";
 
 interface Picked {
@@ -38,6 +39,7 @@ export function FilePick({
   const [picked, setPicked] = useState<Picked | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const pickSeq = useRef(0);
 
   // The preview URL is made when a file is picked and released when it is replaced or the panel closes.
   useEffect(() => {
@@ -45,15 +47,34 @@ export function FilePick({
     return () => URL.revokeObjectURL(picked.url);
   }, [picked]);
 
-  function pick(file: File | undefined) {
+  function refuse(message: string) {
+    setPicked(null);
+    setError(message);
+    onPicked?.(false);
+    onFile?.(null);
+  }
+
+  async function pick(file: File | undefined): Promise<void> {
     setSize(null);
     if (!file) return;
+    const seq = ++pickSeq.current;
     const check = checkUpload(purpose, file);
     if (!check.ok) {
-      setPicked(null);
-      setError(check.message);
-      onPicked?.(false);
-      onFile?.(null);
+      refuse(check.message);
+      return;
+    }
+    // The browser sets File.type from the extension, so also check the real first bytes.
+    let head: Uint8Array;
+    try {
+      head = new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer());
+    } catch {
+      if (seq === pickSeq.current) refuse("Could not read the file.");
+      return;
+    }
+    if (seq !== pickSeq.current) return; // a newer pick won
+    const sig = checkSignature(file.type, head);
+    if (!sig.ok) {
+      refuse(sig.message);
       return;
     }
     setError(null);
@@ -75,7 +96,7 @@ export function FilePick({
         accept={UPLOAD_RULES[purpose].accept}
         className="block w-full text-sm text-stone-600 file:mr-3 file:rounded-md file:border file:border-stone-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:text-stone-800 hover:file:bg-stone-50"
         onChange={(e) => {
-          pick(e.target.files?.[0]);
+          void pick(e.target.files?.[0]);
           e.target.value = ""; // so picking the same file again still fires
         }}
       />
