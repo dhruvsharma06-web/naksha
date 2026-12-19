@@ -1,0 +1,151 @@
+{
+  "source": {
+    "id": "vastu-complete-guide",
+    "short": "Complete Vastu Guide (Vastu Sastra)",
+    "title": "Complete Vastu Guide: Vastu Sastra (Shastra)",
+    "publisher": "PDF published on the Jain University website, 2018; no author or licence is stated",
+    "url": "https://jainuniversity.org/wp-content/uploads/2018/10/Complete-Vastu-Guide.pdf",
+    "retrieved": "2026-12-12",
+    "sha256": "ca7fcd62f9740932f7a24692d2fdb064862f16011650fc44f3d13b7ac24a2bec",
+    "pages": "PDF page numbers (the document prints none)",
+    "caveat": "Traditional guidance, not law: findings from it are advice for the owner, never blocking."
+  },
+  "zones_note": "Naksha's reading, not the guide's: the house's bounding box (all floors) is split into a 3 x 3 grid, plan +y is north, and a room is in the zone that holds its centroid. 'warn' zones are where the guide says a room should not be; 'best' and 'ok' are where it says a room should or can be. Where 'best' is given, a room elsewhere gets an info finding.",
+  "rules": [
+    {
+      "id": "vastu-main-door-side",
+      "clause": "Section \"Entrance Gate and Main Door\", paras. 1 and 6",
+      "page": 6,
+      "quote": "The main door of the house should be larger than the other doors entering the house. ... It is good to set gates to both the property and the entrance to the house on the north or east sides. It is also all right to have the main door on the west wall. It is not advised to have the main entrance on the south side.",
+      "zones": {
+        "best": [
+          "N",
+          "E"
+        ],
+        "ok": [
+          "W"
+        ],
+        "warn": [
+          "S"
+        ]
+      }
+    },
+    {
+      "id": "vastu-worship-zone",
+      "clause": "Section \"Worship (Temple) Room\", para. 1",
+      "page": 7,
+      "quote": "Worship should be done in the northeast, north, or east sides of the house. It is best that the temple room is in the northeast corner of the house. The worship room should not be to the south.",
+      "zones": {
+        "best": [
+          "NE"
+        ],
+        "ok": [
+          "N",
+          "E"
+        ],
+        "warn": [
+          "SW",
+          "S",
+          "SE"
+        ]
+      }
+    },
+    {
+      "id": "vastu-worship-ground-floor",
+      "clause": "Section \"Worship (Temple) Room\", para. 1",
+      "page": 7,
+      "quote": "The place of worship should be on the ground floor and not upstairs."
+    },
+    {
+      "id": "vastu-toilet-worship-stack",
+      "clause": "Section \"Worship (Temple) Room\", para. 4",
+      "page": 7,
+      "quote": "Toilets should never be above or below the place of worship."
+    },
+    {
+      "id": "vastu-kitchen-zone",
+      "clause": "Section \"Kitchen\", para. 1",
+      "page": 7,
+      "quote": "The kitchen should ideally be in the southeast corner of the house, its windows on the east and south sides. There can also be a window on the west side. If the kitchen cannot be in the southeast corner, it is all right to place it in the northwest corner. But in general, the kitchen should not be in the north, and should certainly not be in the northeast corner. Locating the kitchen to the southwest will cause problems.",
+      "zones": {
+        "best": [
+          "SE"
+        ],
+        "ok": [
+          "NW"
+        ],
+        "warn": [
+          "N",
+          "NE",
+          "SW"
+        ]
+      }
+    },
+    {
+      "id": "vastu-kitchen-toilet",
+      "clause": "Section \"Kitchen\", para. 2",
+      "page": 7,
+      "quote": "The kitchen should not be next to or across from a toilet, nor should it be directly in front of the main door."
+    },
+    {
+      "id": "vastu-bedroom-northeast",
+      "clause": "Section \"Bedrooms\", para. 1",
+      "page": 8,
+      "quote": "Bedrooms on the northeast side of the house will also cause trouble.",
+      "zones": {
+        "warn": [
+          "NE"
+        ]
+      }
+    },
+    {
+      "id": "vastu-master-bedroom",
+      "clause": "Section \"Bedrooms\", para. 1",
+      "page": 8,
+      "quote": "The main bedroom should be on the southwest or northwest side of the house. If there is an upper story in the house, the master bedroom should be on this floor, in the southwest corner.",
+      "zones": {
+        "ok": [
+          "SW",
+          "NW"
+        ]
+      }
+    },
+    {
+      "id": "vastu-bathroom-zone",
+      "clause": "Section \"Bathrooms\", para. 1",
+      "page": 9,
+      "quote": "Bathrooms can be on the west or northwest sides of the building, but not on the eastern or northeastern sides. The toilet room should also not be located on the southeast, the southwest, or in the center of the building.",
+      "zones": {
+        "ok": [
+          "W",
+          "NW"
+        ],
+        "warn": [
+          "NE",
+          "E",
+          "SE",
+          "SW",
+          "C"
+        ]
+      }
+    },
+    {
+      "id": "vastu-stairs-zone",
+      "clause": "Section \"Stairways\", para. 1",
+      "page": 9,
+      "quote": "Best to build stairways on the southwest, or if necessary, on the south or west sides of the house. Do not build stairways on the northeast side, as it will cause loss of wealth.",
+      "zones": {
+        "best": [
+          "SW"
+        ],
+        "ok": [
+          "S",
+          "W"
+        ],
+        "warn": [
+          "NE"
+        ]
+      }
+    }
+  ]
+}

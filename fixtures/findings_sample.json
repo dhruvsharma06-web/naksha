@@ -1,0 +1,226 @@
+{
+  "_note": "SAMPLE DATA, not a review of a real project: output of agents/compliance/checks.py on the fixture plans. Regenerate with: uv run python -m agents.compliance.sample",
+  "sample-2bhk": [
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "living 'f0_living' has 1.80 m² of windows to open air for 23.29 m² of floor; one-sixth of the floor, 3.88 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "f0_living",
+        "f0_win_living"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "bedroom 'f0_bed1' has 1.80 m² of windows to open air for 17.71 m² of floor; one-sixth of the floor, 2.95 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "f0_bed1",
+        "f0_win_bed1"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "bedroom 'f0_bed2' has 1.80 m² of windows to open air for 14.93 m² of floor; one-sixth of the floor, 2.49 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "f0_bed2",
+        "f0_win_bed2"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 37(3)(ii)(a), p. 226",
+      "severity": "warning",
+      "message": "toilet 'f0_toilet' has no window or ventilator to open air. It needs a wall on an open space or a ventilation shaft (Regulation 40(2)) with an opening of at least 0.30 m² or 0.30 m wide; plan_json cannot show shafts.",
+      "element_ids": [
+        "f0_toilet"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(b), p. 244",
+      "severity": "warning",
+      "message": "store 'f0_store' has no opening of 0.30 m² with one side of 0.30 m to open air. A ventilation shaft (Regulation 40(2)) also works, but plan_json cannot show one.",
+      "element_ids": [
+        "f0_store"
+      ]
+    },
+    {
+      "rule_source": "Complete Vastu Guide (Vastu Sastra)",
+      "clause": "Section \"Bedrooms\", para. 1, p. 8",
+      "severity": "warning",
+      "message": "bedroom 'f0_bed2' is in the northeast part of the house; the guide advises against a bedroom there.",
+      "element_ids": [
+        "f0_bed2"
+      ]
+    },
+    {
+      "rule_source": "Complete Vastu Guide (Vastu Sastra)",
+      "clause": "Section \"Entrance Gate and Main Door\", paras. 1 and 6, p. 6",
+      "severity": "warning",
+      "message": "Entrance door 'f0_d_entrance' is on the south side; the guide advises against a main entrance on the south.",
+      "element_ids": [
+        "f0_d_entrance"
+      ]
+    }
+  ],
+  "sample-villa": [
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "living 'g0_living' has 1.80 m² of windows to open air for 34.22 m² of floor; one-sixth of the floor, 5.70 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "g0_living",
+        "g0_win_living"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "dining 'g0_dining' has 1.80 m² of windows to open air for 22.51 m² of floor; one-sixth of the floor, 3.75 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "g0_dining",
+        "g0_win_dining"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "bedroom 'g0_guest_bed' has 1.80 m² of windows to open air for 22.62 m² of floor; one-sixth of the floor, 3.77 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "g0_guest_bed",
+        "g0_win_bed"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 37(14)(i), p. 229",
+      "severity": "blocking",
+      "message": "Door 'g0_d_puja' is 0.80 m wide; it must be at least 0.90 m (0.70 m is allowed only for bathrooms, WCs and stores).",
+      "element_ids": [
+        "g0_d_puja",
+        "g0_puja",
+        "g0_stairs"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "family_lounge 'g1_lounge' has 2.16 m² of windows to open air for 34.02 m² of floor; one-sixth of the floor, 5.67 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "g1_lounge",
+        "g1_win_lounge"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "bedroom 'g1_master_bed' has 1.44 m² of windows to open air for 14.64 m² of floor; one-sixth of the floor, 2.44 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "g1_master_bed",
+        "g1_win_master"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "bedroom 'g1_bed2' has 1.80 m² of windows to open air for 33.95 m² of floor; one-sixth of the floor, 5.66 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "g1_bed2",
+        "g1_win_bed2"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 40(1)(a), p. 244",
+      "severity": "blocking",
+      "message": "bedroom 'g1_bed3' has 1.80 m² of windows to open air for 14.86 m² of floor; one-sixth of the floor, 2.48 m², is needed (doors and windows to other rooms do not count).",
+      "element_ids": [
+        "g1_bed3",
+        "g1_win_bed3"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 37(3)(ii)(a), p. 226",
+      "severity": "warning",
+      "message": "toilet 'g0_toilet' has no window or ventilator to open air. It needs a wall on an open space or a ventilation shaft (Regulation 40(2)) with an opening of at least 0.30 m² or 0.30 m wide; plan_json cannot show shafts.",
+      "element_ids": [
+        "g0_toilet"
+      ]
+    },
+    {
+      "rule_source": "DCPR 2034 (Greater Mumbai)",
+      "clause": "Regulation 37(3)(ii)(a), p. 226",
+      "severity": "warning",
+      "message": "toilet 'g1_toilet' has no window or ventilator to open air. It needs a wall on an open space or a ventilation shaft (Regulation 40(2)) with an opening of at least 0.30 m² or 0.30 m wide; plan_json cannot show shafts.",
+      "element_ids": [
+        "g1_toilet"
+      ]
+    },
+    {
+      "rule_source": "Complete Vastu Guide (Vastu Sastra)",
+      "clause": "Section \"Bathrooms\", para. 1, p. 9",
+      "severity": "warning",
+      "message": "toilet 'g0_toilet' is in the northeast part of the house; the guide advises against a bathroom or toilet there.",
+      "element_ids": [
+        "g0_toilet"
+      ]
+    },
+    {
+      "rule_source": "Complete Vastu Guide (Vastu Sastra)",
+      "clause": "Section \"Entrance Gate and Main Door\", paras. 1 and 6, p. 6",
+      "severity": "warning",
+      "message": "Entrance door 'g0_d_entrance' is on the south side; the guide advises against a main entrance on the south.",
+      "element_ids": [
+        "g0_d_entrance"
+      ]
+    },
+    {
+      "rule_source": "Complete Vastu Guide (Vastu Sastra)",
+      "clause": "Section \"Bedrooms\", para. 1, p. 8",
+      "severity": "warning",
+      "message": "bedroom 'g1_bed3' is in the northeast part of the house; the guide advises against a bedroom there.",
+      "element_ids": [
+        "g1_bed3"
+      ]
+    },
+    {
+      "rule_source": "Complete Vastu Guide (Vastu Sastra)",
+      "clause": "Section \"Bathrooms\", para. 1, p. 9",
+      "severity": "warning",
+      "message": "toilet 'g1_toilet' is in the northeast part of the house; the guide advises against a bathroom or toilet there.",
+      "element_ids": [
+        "g1_toilet"
+      ]
+    },
+    {
+      "rule_source": "Complete Vastu Guide (Vastu Sastra)",
+      "clause": "Section \"Stairways\", para. 1, p. 9",
+      "severity": "info",
+      "message": "stairs 'g0_stairs' is in the east part of the house; the guide prefers stairs in the southwest (or south or west).",
+      "element_ids": [
+        "g0_stairs"
+      ]
+    },
+    {
+      "rule_source": "Complete Vastu Guide (Vastu Sastra)",
+      "clause": "Section \"Stairways\", para. 1, p. 9",
+      "severity": "info",
+      "message": "stairs 'g1_stairs' is in the east part of the house; the guide prefers stairs in the southwest (or south or west).",
+      "element_ids": [
+        "g1_stairs"
+      ]
+    }
+  ]
+}

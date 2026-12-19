@@ -1,0 +1,220 @@
+{
+  "source": {
+    "id": "dcpr-2034",
+    "short": "DCPR 2034 (Greater Mumbai)",
+    "title": "Development Control and Promotion Regulations for Greater Mumbai 2034",
+    "publisher": "Urban Development Department, Government of Maharashtra (notification No. TPB. 4317/629/CR-118/2017/DP/UD-11, dated 8 May 2018); copy published by the Municipal Corporation of Greater Mumbai",
+    "url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/MCGM%20Department%20List/Chief%20Engineer%20(Development%20Plan)/Docs/SANCTIONED%20DP2034/DCPR/DCPR%202034.pdf",
+    "retrieved": "2026-12-12",
+    "sha256": "b417e528b717c76f26a1e4ad9acfebb503e5e3069a8ce4456abccc7b10b15d43",
+    "pages": "page numbers printed at the foot of each page of that PDF (PDF page = printed page + 43)",
+    "caveat": "Text of the MCGM copy (file dated 10 Aug 2020). Amendments notified after that are not included; check them before relying on a finding."
+  },
+  "rules": [
+    {
+      "id": "dcpr-37-2-t14-habitable-width",
+      "clause": "Regulation 37(2)(i), Table No. 14, Sr. No. 1",
+      "page": 223,
+      "pdf_page": 266,
+      "quote": "(i) Size and Width: The minimum size and width shall be as given in the Table No 14 hereunder. | Table No: 14 Minimum size and width of Habitable Rooms | Sr. No. 1 | Any habitable room. | Minimum size in sq.m: ---- | Minimum width in m: 2.4",
+      "limits": {
+        "min_width_m": {
+          "value": 2.4,
+          "as_written": "Minimum width in m: 2.4"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-2-t14-kitchen-width",
+      "clause": "Regulation 37(2)(i), Table No. 14, Sr. No. 2",
+      "page": 223,
+      "pdf_page": 266,
+      "quote": "Table No: 14 Minimum size and width of Habitable Rooms | Sr. No. 2 | Rooms in a two-room Kitchen tenement & above | Kitchen | Minimum size in sq.m: -- | Minimum width in m: 1.8",
+      "limits": {
+        "min_width_m": {
+          "value": 1.8,
+          "as_written": "Minimum width in m: 1.8"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-2-t14-kitchen-width-one-room",
+      "clause": "Regulation 37(2)(i), Table No. 14, Sr. No. 3",
+      "page": 223,
+      "pdf_page": 266,
+      "quote": "Table No: 14 Minimum size and width of Habitable Rooms | Sr. No. 3 | One room Kitchen tenements | Kitchen | Minimum size in sq.m: ---- | Minimum width in m: 2.1",
+      "limits": {
+        "min_width_m": {
+          "value": 2.1,
+          "as_written": "Minimum width in m: 2.1"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-2-t14-bathroom",
+      "clause": "Regulation 37(2)(i), Table No. 14, Sr. No. 10",
+      "page": 224,
+      "pdf_page": 267,
+      "quote": "Table No: 14 Minimum size and width of Habitable Rooms | Sr. No. 10 | Bathroom | Minimum size in sq.m: 1.50 | Minimum width in m: 1.10",
+      "limits": {
+        "min_area_m2": {
+          "value": 1.5,
+          "as_written": "Minimum size in sq.m: 1.50"
+        },
+        "min_width_m": {
+          "value": 1.1,
+          "as_written": "Minimum width in m: 1.10"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-2-t14-wc",
+      "clause": "Regulation 37(2)(i), Table No. 14, Sr. No. 11",
+      "page": 224,
+      "pdf_page": 267,
+      "quote": "Table No: 14 Minimum size and width of Habitable Rooms | Sr. No. 11 | Water Closet (W.C.) | Minimum size in sq.m: 1.10 | Minimum width in m: 0.90",
+      "limits": {
+        "min_area_m2": {
+          "value": 1.1,
+          "as_written": "Minimum size in sq.m: 1.10"
+        },
+        "min_width_m": {
+          "value": 0.9,
+          "as_written": "Minimum width in m: 0.90"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-2-t14-bath-wc",
+      "clause": "Regulation 37(2)(i), Table No. 14, Sr. No. 12",
+      "page": 224,
+      "pdf_page": 267,
+      "quote": "Table No: 14 Minimum size and width of Habitable Rooms | Sr. No. 12 | Combined Bathroom and Water Closet (W.C.) | Minimum size in sq.m: 2.20 | Minimum width in m: 1.10",
+      "limits": {
+        "min_area_m2": {
+          "value": 2.2,
+          "as_written": "Minimum size in sq.m: 2.20"
+        },
+        "min_width_m": {
+          "value": 1.1,
+          "as_written": "Minimum width in m: 1.10"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-2-iv-c-kitchen-window",
+      "clause": "Regulation 37(2)(iv)(c)",
+      "page": 226,
+      "pdf_page": 269,
+      "quote": "(iv)Other Requirements of Kitchen- Every room to be used as a kitchen shall have- ... (c) at least a window not less than 1 sq.m in area, opening directly on to an interior or exterior open space.",
+      "limits": {
+        "min_window_area_m2": {
+          "value": 1.0,
+          "as_written": "not less than 1 sq.m in area"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-3-ii-a-bath-wc-ventilation",
+      "clause": "Regulation 37(3)(ii)(a)",
+      "page": 226,
+      "pdf_page": 269,
+      "quote": "(a) Every bathroom or water closet shall be so situated that at least one of its walls shall abut on to an exterior open space or an interior/exterior chowk or ventilation shaft of the size specified in clause (a) of sub-regulation (8) of Regulation 41 or a ventilation shaft of the size specified in sub-regulation (2) of Regulation 40 with the openings (windows, ventilators, louvers) not less than 0.3 sq.m in area or 0.3 m in width.",
+      "limits": {
+        "min_opening_area_m2": {
+          "value": 0.3,
+          "as_written": "not less than 0.3 sq.m in area"
+        },
+        "min_opening_width_m": {
+          "value": 0.3,
+          "as_written": "0.3 m in width"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-3-ii-b-wc-over-kitchen",
+      "clause": "Regulation 37(3)(ii)(b)",
+      "page": 226,
+      "pdf_page": 269,
+      "quote": "(b) No bathrooms or water closet shall be situated directly over any room other than another water closet, washing place, bathroom or terrace unless the said floor is made impervious with adequate water-proofing treatment. However, in no case shall a water closet or bathroom be provided over a kitchen.",
+      "limits": {}
+    },
+    {
+      "id": "dcpr-37-14-i-door-width",
+      "clause": "Regulation 37(14)(i)",
+      "page": 229,
+      "pdf_page": 272,
+      "quote": "(i) Width- A door shall be at least 0.9 m wide, except that doors to bathrooms, water-closets or stores may at least be 0.7 m wide.",
+      "limits": {
+        "min_width_m": {
+          "value": 0.9,
+          "as_written": "at least 0.9 m wide"
+        },
+        "min_width_bath_wc_store_m": {
+          "value": 0.7,
+          "as_written": "at least be 0.7 m wide"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-14-ii-door-height",
+      "clause": "Regulation 37(14)(ii)",
+      "page": 229,
+      "pdf_page": 272,
+      "quote": "(ii) Height-The minimum height of a doorway shall be 2 m.",
+      "limits": {
+        "min_height_m": {
+          "value": 2.0,
+          "as_written": "shall be 2 m"
+        }
+      }
+    },
+    {
+      "id": "dcpr-37-15-t16-internal-stair-width",
+      "clause": "Regulation 37(15)(i), Table No. 16, Sr. No. 1(b)",
+      "page": 230,
+      "pdf_page": 273,
+      "quote": "(i) Width- The minimum width of a staircase other than a fire escape shall be as given in Table No 16 hereunder. | Table No: 16 Minimum width of common Stairways/Corridors for various occupancies. | Sr. No. 1 Residential buildings- (b) Row housing (2 storeyed) or internal staircase in duplex flat | Minimum width of stairway/corridor (in meters) for buildings upto 70.00 m height: 0.90",
+      "limits": {
+        "min_width_m": {
+          "value": 0.9,
+          "as_written": "upto 70.00 m height: 0.90"
+        }
+      }
+    },
+    {
+      "id": "dcpr-40-1-a-habitable-light",
+      "clause": "Regulation 40(1)(a)",
+      "page": 244,
+      "pdf_page": 287,
+      "quote": "(1) Adequacy and manner of provision- All parts of any habitable room shall be adequately lighted and ventilated. For this purpose, every room shall have - (a) one or more apertures, excluding doors, with area not less than one-sixth of the floor area of the habitable room",
+      "limits": {
+        "floor_area_divisor": {
+          "value": 6,
+          "as_written": "not less than one-sixth of the floor area"
+        }
+      }
+    },
+    {
+      "id": "dcpr-40-1-b-min-opening",
+      "clause": "Regulation 40(1)(b)",
+      "page": 244,
+      "pdf_page": 287,
+      "quote": "(b) an opening with a minimum area of 1 sq. m in any habitable room including a kitchen, and 0.3 sq. m with one dimension of 0.3 m for any bathroom, water closet or store;",
+      "limits": {
+        "habitable_min_area_m2": {
+          "value": 1.0,
+          "as_written": "minimum area of 1 sq. m"
+        },
+        "store_min_area_m2": {
+          "value": 0.3,
+          "as_written": "0.3 sq. m"
+        },
+        "store_min_dimension_m": {
+          "value": 0.3,
+          "as_written": "one dimension of 0.3 m"
+        }
+      }
+    }
+  ]
+}

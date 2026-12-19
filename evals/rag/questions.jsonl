@@ -1,0 +1,50 @@
+{"id": "dcpr-01", "source": "dcpr_2034", "question": "How high above the ground should the plinth of my house be?", "expected_clause": "37(1)(i)", "expected_limit": "30 cm", "page": 222}
+{"id": "dcpr-02", "source": "dcpr_2034", "question": "By how much must interior courtyards and covered parking or garages be raised above the surrounding ground?", "expected_clause": "37(1)(ii)", "expected_limit": "15cm", "page": 222}
+{"id": "dcpr-03", "source": "dcpr_2034", "question": "How narrow can a bedroom be?", "expected_clause": "Table 14", "expected_limit": "2.4", "page": 223}
+{"id": "dcpr-04", "source": "dcpr_2034", "question": "What is the narrowest a kitchen can be in a 2BHK flat?", "expected_clause": "Table 14", "expected_limit": "1.8", "page": 223}
+{"id": "dcpr-05", "source": "dcpr_2034", "question": "How small can a bathroom be?", "expected_clause": "Table 14", "expected_limit": "1.50", "page": 224}
+{"id": "dcpr-06", "source": "dcpr_2034", "question": "How narrow can a toilet be?", "expected_clause": "Table 14", "expected_limit": "0.90", "page": 224}
+{"id": "dcpr-07", "source": "dcpr_2034", "question": "What is the lowest ceiling height allowed in a bedroom?", "expected_clause": "Table 15", "expected_limit": "2.75", "page": 225}
+{"id": "dcpr-08", "source": "dcpr_2034", "question": "If my bedroom has an AC, how low can its ceiling be?", "expected_clause": "Table 15", "expected_limit": "2.4", "page": 225}
+{"id": "dcpr-09", "source": "dcpr_2034", "question": "What is the minimum window area for a kitchen?", "expected_clause": "37(2)(iv)(c)", "expected_limit": "1 sq.m", "page": 226}
+{"id": "dcpr-10", "source": "dcpr_2034", "question": "How large must the window or ventilator of a bathroom or WC be when it opens onto a ventilation shaft?", "expected_clause": "37(3)(ii)(a)", "expected_limit": "0.3 sq.m", "page": 226}
+{"id": "dcpr-11", "source": "dcpr_2034", "question": "How high up the bathroom walls do the tiles have to go?", "expected_clause": "37(3)(ii)(d)", "expected_limit": "1m", "page": 226}
+{"id": "dcpr-12", "source": "dcpr_2034", "question": "How tall can a storage loft above a room be?", "expected_clause": "37(4)(ii)", "expected_limit": "1.5 m", "page": 226}
+{"id": "dcpr-13", "source": "dcpr_2034", "question": "What share of a room's built-up area can a mezzanine floor cover?", "expected_clause": "37(5)(i)", "expected_limit": "50%", "page": 227}
+{"id": "dcpr-14", "source": "dcpr_2034", "question": "What head-room is required above and below a mezzanine floor?", "expected_clause": "37(5)(ii)", "expected_limit": "2.2m", "page": 227}
+{"id": "dcpr-15", "source": "dcpr_2034", "question": "What size should a car garage be at least?", "expected_clause": "37(6)(i)", "expected_limit": "2.5 m x 5.5 m", "page": 227}
+{"id": "dcpr-16", "source": "dcpr_2034", "question": "What is the maximum height of a basement below the soffit of the slab?", "expected_clause": "37(7)(ii)", "expected_limit": "3.9 m", "page": 228}
+{"id": "dcpr-17", "source": "dcpr_2034", "question": "How wide must the clear passage be where office cabins are provided?", "expected_clause": "37(8)", "expected_limit": "0.9 m", "page": 229}
+{"id": "dcpr-18", "source": "dcpr_2034", "question": "What is the largest area allowed for a housing society's office room, including its toilet?", "expected_clause": "37(9)", "expected_limit": "20 sq. m", "page": 229}
+{"id": "dcpr-19", "source": "dcpr_2034", "question": "How wide should a bedroom door be?", "expected_clause": "37(14)(i)", "expected_limit": "0.9 m", "page": 229}
+{"id": "dcpr-20", "source": "dcpr_2034", "question": "How tall should a door opening be?", "expected_clause": "37(14)(ii)", "expected_limit": "2 m", "page": 229}
+{"id": "dcpr-21", "source": "dcpr_2034", "question": "What is the minimum width of the common staircase in a residential building up to 70 m high?", "expected_clause": "Table 16", "expected_limit": "1.50", "page": 230}
+{"id": "dcpr-22", "source": "dcpr_2034", "question": "How many steps can a staircase have before it needs a landing?", "expected_clause": "37(15)(ii)", "expected_limit": "12 risers", "page": 230}
+{"id": "dcpr-23", "source": "dcpr_2034", "question": "How tall can each step of a staircase be?", "expected_clause": "37(15)(iii)", "expected_limit": "17.50 cm", "page": 230}
+{"id": "dcpr-24", "source": "dcpr_2034", "question": "How high should the stair railing be?", "expected_clause": "37(15)(vii)", "expected_limit": "0.9m", "page": 230}
+{"id": "dcpr-25", "source": "dcpr_2034", "question": "What slope is allowed for a pedestrian ramp?", "expected_clause": "37(16)(i)(b)", "expected_limit": "1 in 12", "page": 231}
+{"id": "dcpr-26", "source": "dcpr_2034", "question": "When does a building need a lift?", "expected_clause": "37(17)(i)", "expected_limit": "16m", "page": 231}
+{"id": "dcpr-27", "source": "dcpr_2034", "question": "How far from the plot boundary must a porch be kept?", "expected_clause": "37(18)", "expected_limit": "1.5 m", "page": 232}
+{"id": "dcpr-28", "source": "dcpr_2034", "question": "How much front marginal open space must remain after a balcony is added?", "expected_clause": "37(20)(i)", "expected_limit": "1.5m", "page": 232}
+{"id": "dcpr-29", "source": "dcpr_2034", "question": "What diameter of rainwater pipe is required for every 40 sq. m of roof?", "expected_clause": "37(21)(i)", "expected_limit": "10cm", "page": 232}
+{"id": "dcpr-30", "source": "dcpr_2034", "question": "How high should the wall or railing around a terrace be?", "expected_clause": "37(23)", "expected_limit": "1.50m", "page": 233}
+{"id": "dcpr-31", "source": "dcpr_2034", "question": "How tall can I build the compound wall around my plot?", "expected_clause": "37(24)(i)(a)", "expected_limit": "2.4 m", "page": 233}
+{"id": "dcpr-32", "source": "dcpr_2034", "question": "How far must a septic soak pit be from a well?", "expected_clause": "37(27)", "expected_limit": "12m", "page": 234}
+{"id": "dcpr-33", "source": "dcpr_2034", "question": "How big should the windows in a room be compared with its floor area?", "expected_clause": "40(1)(a)", "expected_limit": "one-sixth", "page": 244}
+{"id": "dcpr-34", "source": "dcpr_2034", "question": "What is the minimum opening area for ventilating a bathroom, WC or store room?", "expected_clause": "40(1)(b)", "expected_limit": "0.3 sq. m", "page": 244}
+{"id": "dcpr-35", "source": "dcpr_2034", "question": "What is the minimum area of a ventilation shaft for a building up to 12 m high?", "expected_clause": "40(2)", "expected_limit": "2.8", "page": 244}
+{"id": "dcpr-36", "source": "dcpr_2034", "question": "What side and rear open space does a residential building up to 32 m high need for light and ventilation?", "expected_clause": "41(2)(i)(a)", "expected_limit": "3.6", "page": 245}
+{"id": "dcpr-37", "source": "dcpr_2034", "question": "For a row or semi-detached house on a 60 to 125 sq. m plot limited to ground and one upper floor, what rear open space is needed?", "expected_clause": "Table 17", "expected_limit": "3.0", "page": 247}
+{"id": "dcpr-38", "source": "dcpr_2034", "question": "How long can a block of row houses be?", "expected_clause": "41(3)(a)(iii)", "expected_limit": "45 m", "page": 247}
+{"id": "vastu-01", "source": "vastu_complete_guide", "question": "Where should I put the kitchen as per Vastu?", "expected_clause": "Kitchen, para. 1", "expected_limit": "southeast", "page": 7}
+{"id": "vastu-02", "source": "vastu_complete_guide", "question": "What should the kitchen not be next to or across from?", "expected_clause": "Kitchen, para. 2", "expected_limit": "toilet", "page": 7}
+{"id": "vastu-03", "source": "vastu_complete_guide", "question": "Where should the pooja room go?", "expected_clause": "Worship (Temple) Room, para. 1", "expected_limit": "northeast", "page": 7}
+{"id": "vastu-04", "source": "vastu_complete_guide", "question": "How far from the wall should the altar in the temple room be?", "expected_clause": "Worship (Temple) Room, para. 3", "expected_limit": "2.5 cm", "page": 7}
+{"id": "vastu-05", "source": "vastu_complete_guide", "question": "Can a toilet be built over the pooja room?", "expected_clause": "Worship (Temple) Room, para. 4", "expected_limit": "above or below", "page": 7}
+{"id": "vastu-06", "source": "vastu_complete_guide", "question": "Where should the overhead water tank be placed on the building?", "expected_clause": "Overhead Water Tank, para. 1", "expected_limit": "southwest", "page": 7}
+{"id": "vastu-07", "source": "vastu_complete_guide", "question": "Which side is best for the master bedroom on the first floor?", "expected_clause": "Bedrooms, para. 1", "expected_limit": "southwest", "page": 8}
+{"id": "vastu-08", "source": "vastu_complete_guide", "question": "Where should the toilets go as per Vastu?", "expected_clause": "Bathrooms, para. 1", "expected_limit": "west or northwest", "page": 9}
+{"id": "vastu-09", "source": "vastu_complete_guide", "question": "Where is the best place to build the stairway?", "expected_clause": "Stairways, para. 1", "expected_limit": "southwest", "page": 9}
+{"id": "vastu-10", "source": "vastu_complete_guide", "question": "How many steps should a stairway have?", "expected_clause": "Stairways, para. 3", "expected_limit": "9, 11, or 15", "page": 9}
+{"id": "vastu-11", "source": "vastu_complete_guide", "question": "Which direction should the main door face?", "expected_clause": "Entrance Gate and Main Door, para. 6", "expected_limit": "north or east", "page": 6}
+{"id": "vastu-12", "source": "vastu_complete_guide", "question": "Where should I park the car on my plot?", "expected_clause": "Parking, para. 2", "expected_limit": "northwest", "page": 5}

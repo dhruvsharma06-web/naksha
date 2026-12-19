@@ -1,0 +1,82 @@
+{
+  "_note": "SAMPLE DATA, written by hand to show the deviations screen: no site photo was taken and no real house was checked. Element ids and expected values come from the fixture plans; photo ids are placeholders. The shape of expected and observed is a proposal, still to be agreed in the contract.",
+  "sample-2bhk": [
+    {
+      "photo_id": "sample-photo-2bhk-001",
+      "element_id": "f0_c4",
+      "expected": {
+        "at_m": [
+          5.0,
+          5.0
+        ]
+      },
+      "observed": {
+        "at_m": [
+          5.0,
+          5.12
+        ]
+      },
+      "offset_cm": 12,
+      "severity": "stop_work",
+      "status": "open"
+    },
+    {
+      "photo_id": "sample-photo-2bhk-002",
+      "element_id": "f0_d_toilet",
+      "expected": {
+        "wall": "f0_w_passage_rear",
+        "offset_m": 4.3
+      },
+      "observed": {
+        "wall": "f0_w_passage_rear",
+        "offset_m": 4.55
+      },
+      "offset_cm": 25,
+      "severity": "fix_this_week",
+      "status": "open"
+    },
+    {
+      "photo_id": "sample-photo-2bhk-003",
+      "element_id": "f0_win_kitchen",
+      "expected": {
+        "sill_m": 0.9
+      },
+      "observed": {
+        "sill_m": 0.95
+      },
+      "offset_cm": 5,
+      "severity": "note",
+      "status": "accepted"
+    }
+  ],
+  "sample-villa": [
+    {
+      "photo_id": "sample-photo-villa-001",
+      "element_id": "g0_d_entrance",
+      "expected": {
+        "wall": "g0_w_s",
+        "offset_m": 2.5
+      },
+      "observed": {
+        "wall": "g0_w_s",
+        "offset_m": 2.35
+      },
+      "offset_cm": 15,
+      "severity": "fix_this_week",
+      "status": "fixed"
+    },
+    {
+      "photo_id": "sample-photo-villa-002",
+      "element_id": "g1_win_master",
+      "expected": {
+        "sill_m": 0.9
+      },
+      "observed": {
+        "sill_m": 1.05
+      },
+      "offset_cm": 15,
+      "severity": "fix_this_week",
+      "status": "open"
+    }
+  ]
+}

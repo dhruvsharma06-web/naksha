@@ -1,0 +1,331 @@
+{
+  "_note": "SAMPLE DATA: made-up listings, not real rents or prices. Output of agents/valuation on the fixture plans and fixtures/listings_sample.json. Regenerate with: uv run python -m agents.valuation.sample",
+  "sample-2bhk": {
+    "design": {
+      "carpet_area_m2": 90.57,
+      "bedrooms": 2,
+      "bathrooms": 1,
+      "floors": 1
+    },
+    "locality": "Sample Nagar (fictional)",
+    "rent": {
+      "kind": "rent",
+      "available": true,
+      "method": "regression",
+      "interval": 0.8,
+      "middle_inr": 40527,
+      "low_inr": 36332,
+      "high_inr": 45207,
+      "r2": 0.971,
+      "basis": {
+        "listings": 24,
+        "listing_ids": [
+          "R01",
+          "R02",
+          "R03",
+          "R04",
+          "R05",
+          "R06",
+          "R07",
+          "R08",
+          "R09",
+          "R10",
+          "R11",
+          "R12",
+          "R13",
+          "R14",
+          "R15",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21",
+          "R22",
+          "R23",
+          "R24"
+        ],
+        "sources": [
+          "Sample listings made up for the demo"
+        ],
+        "localities": [
+          "Sample Nagar (fictional)"
+        ],
+        "area_range_m2": [
+          36.8,
+          147.3
+        ]
+      },
+      "notes": []
+    },
+    "sale": {
+      "kind": "sale",
+      "available": true,
+      "method": "regression",
+      "interval": 0.8,
+      "middle_inr": 16347692,
+      "low_inr": 14399224,
+      "high_inr": 18559821,
+      "r2": 0.967,
+      "basis": {
+        "listings": 24,
+        "listing_ids": [
+          "S01",
+          "S02",
+          "S03",
+          "S04",
+          "S05",
+          "S06",
+          "S07",
+          "S08",
+          "S09",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16",
+          "S17",
+          "S18",
+          "S19",
+          "S20",
+          "S21",
+          "S22",
+          "S23",
+          "S24"
+        ],
+        "sources": [
+          "Sample listings made up for the demo"
+        ],
+        "localities": [
+          "Sample Nagar (fictional)"
+        ],
+        "area_range_m2": [
+          34.9,
+          137.2
+        ]
+      },
+      "notes": []
+    },
+    "options": [
+      {
+        "option": "extra_bedroom",
+        "label": "Add one bedroom",
+        "kind": "rent",
+        "available": true,
+        "method": "regression",
+        "change": {
+          "bedrooms": 1,
+          "carpet_area_m2": 16.32
+        },
+        "assumption": "Adds 16.32 m2: the average clear area of this design's 2 bedroom(s).",
+        "middle_inr": 7812,
+        "low_inr": 4944,
+        "high_inr": 10860
+      },
+      {
+        "option": "extra_bedroom",
+        "label": "Add one bedroom",
+        "kind": "sale",
+        "available": true,
+        "method": "regression",
+        "change": {
+          "bedrooms": 1,
+          "carpet_area_m2": 16.32
+        },
+        "assumption": "Adds 16.32 m2: the average clear area of this design's 2 bedroom(s).",
+        "middle_inr": 3400852,
+        "low_inr": 1720668,
+        "high_inr": 5237278
+      },
+      {
+        "option": "rentable_ground_floor",
+        "label": "Let the ground floor as its own unit",
+        "kind": "rent",
+        "available": false,
+        "reason": "the design has one floor"
+      }
+    ],
+    "rejected_listings": [],
+    "notes": [
+      "Estimates come only from the listings entered with this request; Naksha has no licensed rent or price dataset.",
+      "With 8 or more listings of a kind: a regression on log price with an 80% prediction range. With 3 to 7: price per m2 only.",
+      "Carpet area is measured from the drawing (clear room areas, no balconies or terraces).",
+      "Rent is per month. Neither figure is a formal valuation."
+    ]
+  },
+  "sample-villa": {
+    "design": {
+      "carpet_area_m2": 223.49,
+      "bedrooms": 4,
+      "bathrooms": 2,
+      "floors": 2
+    },
+    "locality": "Sample Nagar (fictional)",
+    "rent": {
+      "kind": "rent",
+      "available": true,
+      "method": "regression",
+      "interval": 0.8,
+      "middle_inr": 94918,
+      "low_inr": 83642,
+      "high_inr": 107713,
+      "r2": 0.971,
+      "basis": {
+        "listings": 24,
+        "listing_ids": [
+          "R01",
+          "R02",
+          "R03",
+          "R04",
+          "R05",
+          "R06",
+          "R07",
+          "R08",
+          "R09",
+          "R10",
+          "R11",
+          "R12",
+          "R13",
+          "R14",
+          "R15",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21",
+          "R22",
+          "R23",
+          "R24"
+        ],
+        "sources": [
+          "Sample listings made up for the demo"
+        ],
+        "localities": [
+          "Sample Nagar (fictional)"
+        ],
+        "area_range_m2": [
+          36.8,
+          147.3
+        ]
+      },
+      "notes": [
+        "The design's carpet area (223.49 m2) is outside the listed areas (36.8 to 147.3 m2), so the range is less reliable."
+      ]
+    },
+    "sale": {
+      "kind": "sale",
+      "available": true,
+      "method": "regression",
+      "interval": 0.8,
+      "middle_inr": 42095237,
+      "low_inr": 35903907,
+      "high_inr": 49354212,
+      "r2": 0.967,
+      "basis": {
+        "listings": 24,
+        "listing_ids": [
+          "S01",
+          "S02",
+          "S03",
+          "S04",
+          "S05",
+          "S06",
+          "S07",
+          "S08",
+          "S09",
+          "S10",
+          "S11",
+          "S12",
+          "S13",
+          "S14",
+          "S15",
+          "S16",
+          "S17",
+          "S18",
+          "S19",
+          "S20",
+          "S21",
+          "S22",
+          "S23",
+          "S24"
+        ],
+        "sources": [
+          "Sample listings made up for the demo"
+        ],
+        "localities": [
+          "Sample Nagar (fictional)"
+        ],
+        "area_range_m2": [
+          34.9,
+          137.2
+        ]
+      },
+      "notes": [
+        "The design's carpet area (223.49 m2) is outside the listed areas (34.9 to 137.2 m2), so the range is less reliable."
+      ]
+    },
+    "options": [
+      {
+        "option": "extra_bedroom",
+        "label": "Add one bedroom",
+        "kind": "rent",
+        "available": true,
+        "method": "regression",
+        "change": {
+          "bedrooms": 1,
+          "carpet_area_m2": 21.52
+        },
+        "assumption": "Adds 21.52 m2: the average clear area of this design's 4 bedroom(s).",
+        "middle_inr": 11622,
+        "low_inr": 4494,
+        "high_inr": 19261
+      },
+      {
+        "option": "extra_bedroom",
+        "label": "Add one bedroom",
+        "kind": "sale",
+        "available": true,
+        "method": "regression",
+        "change": {
+          "bedrooms": 1,
+          "carpet_area_m2": 21.52
+        },
+        "assumption": "Adds 21.52 m2: the average clear area of this design's 4 bedroom(s).",
+        "middle_inr": 5567888,
+        "low_inr": 1107102,
+        "high_inr": 10489264
+      },
+      {
+        "option": "rentable_ground_floor",
+        "label": "Let the ground floor as its own unit",
+        "kind": "rent",
+        "available": true,
+        "method": "regression",
+        "change": {
+          "ground_floor": {
+            "carpet_area_m2": 111.73,
+            "bedrooms": 1
+          },
+          "upper_floors": {
+            "carpet_area_m2": 111.75,
+            "bedrooms": 3
+          }
+        },
+        "assumption": "Two separate lettings against one; the whole-house rent is taken at its middle. A separate unit may need its own entrance, kitchen and approvals: not checked here.",
+        "middle_inr": 1528,
+        "low_inr": -11154,
+        "high_inr": 16165
+      }
+    ],
+    "rejected_listings": [],
+    "notes": [
+      "Estimates come only from the listings entered with this request; Naksha has no licensed rent or price dataset.",
+      "With 8 or more listings of a kind: a regression on log price with an 80% prediction range. With 3 to 7: price per m2 only.",
+      "Carpet area is measured from the drawing (clear room areas, no balconies or terraces).",
+      "Rent is per month. Neither figure is a formal valuation."
+    ]
+  }
+}

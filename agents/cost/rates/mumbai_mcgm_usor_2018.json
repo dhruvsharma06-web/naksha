@@ -1,0 +1,40 @@
+{
+  "source": {
+    "title": "Municipal Corporation of Greater Mumbai, Unified Schedule of Rates for Common and Building Construction Works 2018, Volume I",
+    "url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+    "operative_from": "2018-05-01",
+    "terms": "Rates include transport, duties and taxes (GST considered), but exclude Works Contract Tax and Labour Cess (general note 6). Rates are for estimation (general note 14).",
+    "read_on": "2026-12-16"
+  },
+  "city": "mumbai",
+  "month": "2018-05",
+  "rates": [
+    {"boq_item": "RCC columns", "unit": "m3", "rate_inr": 11184, "code": "R2-CS-CW-7-e", "page": 13,
+     "spec": "M20 ready-mix RCC in columns, pillars, piers, posts and struts; centering and shuttering included; reinforcement excluded"},
+    {"boq_item": "RCC slab", "unit": "m3", "rate_inr": 11790, "code": "R2-CS-CW-7-c", "page": 13,
+     "spec": "M20 ready-mix RCC in slabs, suspended floors and roofs; centering and shuttering included; reinforcement excluded"},
+    {"boq_item": "RCC lintels", "unit": "m3", "rate_inr": 9556, "code": "R2-CS-CW-7-d", "page": 13,
+     "spec": "M20 ready-mix RCC in lintels, beams and plinth beams; centering and shuttering included; reinforcement excluded"},
+    {"boq_item": "Brick masonry, 230 mm walls", "unit": "m3", "rate_inr": 6706, "code": "R2-CS-MW-3-c", "page": 27,
+     "spec": "Burnt clay F.P.S. bricks, class 3.5 and above, superstructure up to floor five, cement mortar 1:6"},
+    {"boq_item": "Brick masonry, 115 mm walls", "unit": "m2", "rate_inr": 781, "code": "R2-CS-MW-11-b", "page": 28,
+     "thickness_m": 0.115,
+     "spec": "Half brick masonry, burnt clay F.P.S. bricks, superstructure up to floor V, cement mortar 1:4; measured per m2 of wall face"},
+    {"boq_item": "Internal plaster on walls", "unit": "m2", "rate_inr": 268, "code": "R2-CS-PL-04", "page": 34,
+     "spec": "12 mm internal sand-faced plaster, cement mortar 1:3, one coat, scaffolding included"},
+    {"boq_item": "Ceiling plaster", "unit": "m2", "rate_inr": 233, "code": "R2-CS-PL-01", "page": 34,
+     "spec": "6 mm internal sand-faced ceiling plaster, cement mortar 1:3, single coat"},
+    {"boq_item": "External plaster on walls", "unit": "m2", "rate_inr": 462, "code": "R2-CS-PL-15-a", "page": 36,
+     "spec": "20 mm external sand-faced plaster, cement mortar 1:3, two coats with waterproofing compound, up to 10 m"},
+    {"boq_item": "Flooring, other rooms", "unit": "m2", "rate_inr": 1608, "code": "R2-CS-FL-8-a", "page": 64,
+     "spec": "600 x 600 x 8 mm vitrified tiles on 25 mm cement mortar 1:4 bedding"},
+    {"boq_item": "Flooring, toilets and wet areas", "unit": "m2", "rate_inr": 1701, "code": "R2-CS-FL-07-c", "page": 64,
+     "spec": "8 mm anti-skid ceramic tiles on 25 mm cement mortar 1:4 bedding"},
+    {"boq_item": "Interior paint, walls", "unit": "m2", "rate_inr": 126, "code": "R2-CS-PN-5", "page": 57,
+     "spec": "One coat primer and two coats acrylic plastic emulsion, any surface"},
+    {"boq_item": "Interior paint, ceilings", "unit": "m2", "rate_inr": 126, "code": "R2-CS-PN-5", "page": 57,
+     "spec": "One coat primer and two coats acrylic plastic emulsion, any surface"},
+    {"boq_item": "Exterior paint", "unit": "m2", "rate_inr": 177, "code": "R2-CS-PN-12-a", "page": 58,
+     "spec": "One coat primer and two coats anti-algal, anti-fungal acrylic exterior paint, up to 10 m"}
+  ]
+}
