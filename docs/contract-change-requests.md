@@ -22,6 +22,152 @@ Raised during the S0.3 review. Each needs a decision from Dhruv (Integration lea
 | CR-9 | `POST /projects` request body | none; PRD entity suggests `{city, budget_inr}` |
 | CR-10 | Status codes | 200 on `POST /projects` and approve; 204 on `POST /plot` |
 | CR-11 | Design version `v` | integer ≥ 1 |
-| CR-12 | Deviation `expected` / `observed` | shape not defined yet (Site Watch needs it: proposed `{x, y, z}` in metres plus `wall_id`) |
+| CR-12 | Deviation `expected` / `observed` | shape not defined yet (Site Watch needs it: proposed `{x, y, z}` in metres plus `wall_id`). Note: `fixtures/deviation_sample.json` uses a per-element shape instead (`{at_m: [x, y]}` for a column, `{wall, offset_m}` for a door, `{sill_m}` for a window). Pick one before Site Watch writes deviations; the sample file follows whichever is chosen |
 | CR-13 | Care plan item shapes | StagePlan and CareTask from the PRD data model |
 | CR-14 | Room `type` vocabulary | free text today; propose a fixed list (living, kitchen, bedroom, toilet, puja, stairs, ...) |
+| CR-20 | Job `result` for `POST /brief` and `POST /designs/{v}/edit` | "shape depends on the job type"; the web needs the new version number to open it. Propose `{v}` (integer ≥ 1) for both. The web's "Ask for a change" box reads `{v}`, `{version}` or a bare number until this is agreed (Atharva, 2026-12-16) |
+| CR-21 | Quote line, quote check result and negotiation shapes | `POST /projects/{id}/quotes` returns a job, but the quote, the job result and the draft are not defined. Propose: quote line `{line_no, description, unit, quantity, rate_inr, amount_inr?}`; job result `{check: {quote_id, vendor, city, lines[], totals, notes[]}, negotiation: {quote_id, status: awaiting_approval, lines[], saving_inr, draft_message} \| null}`; each checked line adds `boq_item`, `boq_stage` (the matched BOQ item's stage, or null when the line has no BOQ item or the item is not in this BOQ), `status` (above_range, within_range, below_range, no_match, no_benchmark, not_in_boq, unit_mismatch, bad_line), `benchmark {unit, low_inr, median_inr, high_inr, month, source}`, `gap_inr`, `gap_pct`, `quantity_check`, `arithmetic_ok`. As built in `agents/cost/quotes.py`; sample in `fixtures/quote_check_sample.json`. The approve call also needs the negotiation id and the text approved (CR-1) (Atharva, 2026-12-16) |
+| CR-22 | 3D model upload for Site Watch (F2.4) | The web downloads the 3D model as a `.glb` in the browser only. To send it to Site Watch: add `purpose: design_model`, `content_type: model/gltf-binary`, max 50 000 000 bytes to CR-15 uploads; the server then sets the design's `glb_url`. Not built on the web (Atharva, 2026-12-16) |
+| CR-23 | Rent and resale estimate (F8) | No endpoint exists. Propose `POST /projects/{id}/valuation` with `{listings: [{id?, kind: rent\|sale, locality, carpet_area_m2, bedrooms, bathrooms, price_inr, source, floor?, age_years?}] (max 500), locality?, question?}` for a design version, returning a job whose result is `{design: {carpet_area_m2, bedrooms, bathrooms, floors}, locality, rent, sale, options[], rejected_listings[], notes[]}`; `rent`/`sale` are `{kind, available: true, method: regression\|price_per_m2, interval, middle_inr, low_inr, high_inr, r2, basis: {listings, listing_ids, sources, localities, area_range_m2}, notes}` or `{kind, available: false, reason}`; each option is `{option, label, kind, available, method?, change?, assumption?, middle_inr?, low_inr?, high_inr?, reason?}`. Listings are entered by the owner (PRD F8.1: data the team has the right to use); they need storing per project. As built in `agents/valuation/agent.py`; sample in `fixtures/valuation_sample.json` (Atharva, 2026-12-16) |
+
+## New features (head start for the joint sessions, drafted 2026-12-13)
+
+Drafted by Atharva for the joint sessions; nothing here is agreed. All new endpoints use the existing
+error shape `{error: {code, message, retryable}}` and the existing job pattern (`202 {job_id}`, result on
+`GET /jobs/{job_id}`). Errors common to every endpoint below, not repeated per row:
+
+| Status | `code` | `retryable` | When |
+|---|---|---|---|
+| 401 | `unauthorized` | false | No or bad token |
+| 404 | `not_found` | false | Project, upload or job does not exist, or belongs to another user (CR-6) |
+| 422 | `validation_error` | false | Body fails the schema |
+| 429 | `rate_limited` | true | Per-user limit on model-backed calls (CR-8); `Retry-After` header set |
+| 502 | `agent_unavailable` | true | Model or agent runtime did not answer |
+
+### CR-15 Uploads (generalises CR-2 and CR-3)
+
+One presigned-upload call for every file the client sends (room photos, plan images, quotes, site photos).
+The client never sends an S3 key; later calls pass the `upload_id`.
+
+`POST /projects/{id}/uploads`
+
+```json
+{"purpose": "room_photo", "content_type": "image/jpeg", "size_bytes": 2400000}
+```
+
+- `purpose`: `room_photo` | `plan_image` | `quote` | `site_photo` | `model_render` (a still of our own 3D view, for the exterior render)
+- `content_type` by purpose: images `image/jpeg`, `image/png`, `image/webp`; `plan_image` and `quote` also `application/pdf`
+- `size_bytes`: 1 to 15 000 000 (images), 1 to 20 000 000 (PDF)
+
+`201`
+
+```json
+{"upload_id": "upl_01HX...", "url": "https://...", "fields": {"key": "...", "policy": "..."},
+ "expires_in": 900, "max_bytes": 2400000}
+```
+
+- `url` + `fields` are an S3 presigned POST with `content-length-range` 1..`size_bytes` and the exact content type.
+- Key is chosen by the server under `projects/{id}/uploads/{upload_id}`.
+
+Errors: `415 unsupported_media_type` (type not allowed for the purpose), `413 too_large` (size over the limit).
+When another call names the upload: `404 not_found`, `409 upload_not_ready` (file not yet in S3, retryable),
+`410 upload_expired` (unused for 24 h), `422 wrong_purpose` (for example a quote passed to Studio).
+
+### CR-16 AI Design Studio
+
+Four job endpoints. Each returns `202 {job_id}`; the job result shapes are below. Generated images are
+stored by the server and returned as presigned GET URLs (expire in 1 h; `GET /jobs/{job_id}` re-signs).
+
+| Endpoint | Request | Job result |
+|---|---|---|
+| `POST /projects/{id}/studio/restyle` | `{upload_id, room_id?, style, notes?}` | `{images: [StudioImage]}` |
+| `POST /projects/{id}/studio/recolour` | `{upload_id, room_id?, colour: {hex, name?}, surface: "walls"}` | `{images: [StudioImage]}` |
+| `POST /projects/{id}/studio/palette` | `{upload_id?, room_id?, v?, preferences?}` | `{palette: [PaletteColour], notes}` |
+| `POST /projects/{id}/studio/exterior` | `{v, upload_id, style, notes?}` | `{images: [StudioImage]}` |
+
+- `style`: `modern` | `minimal` | `traditional_indian` | `contemporary_indian` | `industrial` | `scandinavian`
+- `notes`, `preferences`: free text, `maxLength` 500 (CR-4)
+- `colour.hex`: `^#[0-9A-Fa-f]{6}$`
+- `room_id`, `v`: optional links to plan_json, so the palette can use the room's direction and type
+- exterior: `upload_id` has purpose `model_render` (the browser captures the 3D view of version `v`), so the render keeps the real shape of the house
+- `palette` needs at least one of `upload_id` or `room_id`
+
+```json
+StudioImage   {"url": "https://...", "width": 1024, "height": 1024, "seed": 42, "label": "SAMPLE"}
+PaletteColour {"hex": "#E8DCC4", "name": "Warm sand", "use": "walls",
+               "reason": "Light, warm tone that matches the wooden floor in the photo",
+               "citation": null}
+Citation      {"rule_source": "...", "clause": "...", "page": 0}
+```
+
+- `use`: `walls` | `accent` | `ceiling` | `trim`
+- `citation` (same fields as a Finding, plus `page`) is required for any reason that rests on Vastu or a
+  rule (no citation, no finding). A purely visual reason sets `citation: null`.
+- Open: the Vastu guide in `rag/` has no colour guidance (checked 2026-12-13), so colour-by-direction
+  advice needs a second licensed source first. Until then every palette reason is visual.
+- `label` is `"SAMPLE"` in sample mode and `"GENERATED"` otherwise, so the client can never show a
+  generated image as a photo of the real room
+
+Job errors (in `JobStatus.error`): `image_unreadable` (not a room photo, or too dark/small; not retryable),
+`content_filtered` (image model refused the input or output; not retryable), `model_unavailable`
+(image model not enabled in the account or region; retryable after setup).
+
+### CR-17 Plan import (image or PDF to plan_json)
+
+`POST /projects/{id}/plan-import`
+
+```json
+{"upload_id": "upl_01HX...", "scale": {"known_length_m": 3.0, "note": "bedroom 1 width"}, "floors": 1}
+```
+
+- `upload_id`: purpose `plan_image`
+- `scale`: optional; without it the model reads written dimensions from the drawing
+- `floors`: 1 to 4, how many floors the drawing shows
+
+`202 {job_id}`; job result:
+
+```json
+{"plan": {"...": "plan_json, valid against plan.schema.json"},
+ "warnings": [{"code": "dimension_guessed", "element_ids": ["f0_r_kitchen"], "message": "..."}],
+ "confidence": 0.72}
+```
+
+- The server validates `plan` with `validate_plan` before returning it; an invalid plan is never returned.
+- `warnings[].code`: `dimension_guessed` | `room_type_guessed` | `opening_unplaced` | `scale_missing` | `walls_not_closed`
+- The result is a draft only: it is saved as a design version only through CR-19, after the owner checks it in the editor.
+
+Job errors: `image_unreadable`, `not_a_plan` (no walls found), `plan_invalid` (could not produce a
+schema-valid plan; message lists the first schema errors), all not retryable.
+
+### CR-18 `/agents/studio` folder owner
+
+New agent folder for CR-16 and CR-17 (`agents/studio`: vision prompts, palette tool, image-model client,
+plan-import tool). Proposed owner: **Teammate**, branch prefix `feat/mate-`, since it pairs with `/web`
+and the compliance citations. Dhruv reviews; the Bedrock runtime wiring and IAM stay in `/infra`.
+Needs a CLAUDE.md folder-ownership row (Dhruv edits).
+
+### CR-19 Save an edited design as a new version
+
+The editor (A1) changes plan_json locally; today it can only export a file.
+
+`POST /projects/{id}/designs`
+
+```json
+{"plan_json": {"...": "full plan_json"}, "base_version": 3, "source": "editor", "note": "moved kitchen door"}
+```
+
+- `base_version`: the version the edit started from; integer ≥ 1 (CR-11)
+- `source`: `editor` | `plan_import`
+- `note`: optional, `maxLength` 200
+
+`201`
+
+```json
+{"v": 4, "findings_job_id": "job_01HX..."}
+```
+
+- The server validates `plan_json` with `validate_plan`; then queues the compliance check for the new version.
+- Versions are never overwritten.
+
+Errors: `409 version_conflict` (`base_version` is not the latest; message names the latest; not retryable,
+the client reloads and merges), `422 plan_invalid` (schema errors listed, at most 20).

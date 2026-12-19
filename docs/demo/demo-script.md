@@ -1,0 +1,24 @@
+# Demo script: three minutes, sample mode
+
+Run the web app locally with no `NEXT_PUBLIC_API_URL` (`cd web && npm ci && npm run dev`, or `npm run build && npm start`), open `http://localhost:3000`. Nothing here talks to AWS. Every figure on screen comes from a repo fixture and is sample data; say so. Quoted labels were checked against the page source and the browser tests in `web/e2e`.
+
+| Time | Page | Click | Say | What is sample |
+|---|---|---|---|---|
+| 0:00-0:15 | `/` | Point at the amber SAMPLE DATA banner, then at the two sample projects. | "Every screen carries this banner. What you will see is example data from the repo, not a real house." Naksha designs, checks and then follows a build. | The two projects: `plan_2bhk.json` and `plan_g1_villa.json`. |
+| 0:15-0:30 | `/projects/new` | Click "Start a new project", type a short brief, click "Generate design". | The brief form is built. In sample mode it answers "Not available in sample mode"; the design run needs the live API. | Nothing is generated. The message is the app's own. |
+| 0:30-1:15 | `/projects/sample-2bhk/designs/1` | Open the sample 2BHK card on `/`. Show the 2D plan, click the kitchen door, then the kitchen. Click the "3D" tab, then "Walk inside" and walk a few steps, then "Exit walk". Scroll to "Building rules" and "Vastu (advice, not a building rule)". | Exact measurements: the door reads 0.90 m and the kitchen 4.00 × 5.00 m. The ground floor is 99.0 m². Every finding names its rule and clause, and one without a citation is hidden and counted. Vastu is a separate score, 80/100 here, labelled advice. | Plan: `plan_2bhk.json`. Findings and the Vastu score: `findings_sample.json`, produced by the compliance checks on the fixture plan. The 3D and walk code is real; the plan is a sample. |
+| 1:15-1:25 | `/projects/sample-2bhk/boq` | Click the "BOQ" tab. | The bill of quantities is worked out from the plan, by construction stage. | `boq_sample.json` (19 items for the 2BHK). |
+| 1:25-1:50 | `/projects/sample-2bhk/quotes` | Click the "Quotes" tab. Point at the lines marked above range, then the source link on one line, then the counter-offer message and the disabled "Approve and send" button. | A quote from a fictional builder is checked line by line against the Mumbai schedule of rates. Three lines are above range. The band is plus or minus 15%, our assumption. The counter-offer is only a draft: nothing is sent without the owner's approval. | `quote_check_sample.json`: a fictional vendor, 2018 schedule rates. The saving shown is computed on that sample. |
+| 1:50-2:00 | `/projects/sample-2bhk/value` | Click the "Rent & resale" tab. | A rent and a resale range, each with the data behind it and the method (a regression, 80% range). | `valuation_sample.json` from `listings_sample.json`: 24 made-up listings in a fictional locality. Not real rents or prices. |
+| 2:00-2:10 | `/projects/sample-2bhk/care` | Click the "Stages & care" tab. | The page shows stages and care tasks. There is no sample file for it yet, so it is empty rather than invented. | No fixture: `care_sample.json` does not exist. The empty page is the honest state. |
+| 2:10-2:25 | `/projects/sample-2bhk/deviations` | Click the "Site deviations" tab. Point at one deviation, then the "Add a site photo" panel. | Site Watch lists each deviation with its severity, expected against observed, and the offset in cm. The photo panel previews a photo in the browser; uploading needs the live API. | `deviation_sample.json`: three hand-written deviations. No photo was taken and no house was checked. |
+| 2:25-2:40 | `/projects/sample-2bhk/studio` | Click the "Studio" tab. Pick a room photo. | Design Studio previews a photo locally and shows the size it would be sent at. The Generate buttons wait on contract changes. | No fixture for results. Your picked photo stays in the browser. |
+| 2:40-3:00 | `/editor` | Click "Open the plan editor" from `/`, click "Load sample 2BHK", then "Export plan_json". | The editor is room-first and checks as you go. Export gives the plan_json every other part reads. Close on status: this runs locally on sample data; the AWS deployment, the live agents and a real site test are still to come. | "Load sample 2BHK" loads `plan_2bhk.json`. |
+
+Total: 3:00.
+
+## Before you start
+
+- Build once (`npm run build`) so the first click is not slow. Use a window wide enough to show the whole plan.
+- Do not say a result was measured. The targets (a plan in under 2 minutes, 90% correct citations, 80% of planted deviations caught) are targets. The only measured product number is the offline BM25 retrieval baseline, 40 of 50 (80%) on 2026-12-13, which is not the product retriever; the other measured figures are test counts.
+- If asked "is it deployed?": no. "Has it been used on a real site?": no.

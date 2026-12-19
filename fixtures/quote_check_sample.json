@@ -1,0 +1,524 @@
+{
+  "_note": "SAMPLE DATA: agents/cost/quotes.py run on fixtures/quote_sample.json, a made-up quote. The benchmarks are real MCGM 2018 schedule rates; the quote is not. Regenerate with: uv run python -m agents.cost.sample",
+  "sample-2bhk": {
+    "check": {
+      "quote_id": "sample-quote-1",
+      "vendor": "Sample Builders (fictional)",
+      "city": "mumbai",
+      "lines": [
+        {
+          "line_no": 1,
+          "description": "RCC M20 in columns including shuttering, excluding steel",
+          "unit": "cum",
+          "quantity": 2.5,
+          "rate_inr": 12000.0,
+          "amount_inr": 30000.0,
+          "boq_item": "RCC columns",
+          "boq_stage": "structure",
+          "benchmark": {
+            "unit": "m3",
+            "low_inr": 9506.4,
+            "median_inr": 11184.0,
+            "high_inr": 12861.6,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-CW-7-e, page 13",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "M20 ready-mix RCC in columns, pillars, piers, posts and struts; centering and shuttering included; reinforcement excluded",
+            "rate_in_benchmark_unit": 12000.0,
+            "median_in_quote_unit": 11184.0
+          },
+          "quantity_check": {
+            "boq_quantity": 2.49,
+            "boq_unit": "m3",
+            "quoted_in_boq_unit": 2.5,
+            "diff_pct": 0.4,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 2,
+          "description": "RCC M20 roof and floor slab including centering and shuttering",
+          "unit": "cum",
+          "quantity": 15.6,
+          "rate_inr": 14800.0,
+          "amount_inr": 230880.0,
+          "boq_item": "RCC slab",
+          "boq_stage": "structure",
+          "benchmark": {
+            "unit": "m3",
+            "low_inr": 10021.5,
+            "median_inr": 11790.0,
+            "high_inr": 13558.5,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-CW-7-c, page 13",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "M20 ready-mix RCC in slabs, suspended floors and roofs; centering and shuttering included; reinforcement excluded",
+            "rate_in_benchmark_unit": 14800.0,
+            "median_in_quote_unit": 11790.0
+          },
+          "quantity_check": {
+            "boq_quantity": 15.57,
+            "boq_unit": "m3",
+            "quoted_in_boq_unit": 15.6,
+            "diff_pct": 0.2,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "above_range",
+          "reason": "rate is above the market range",
+          "gap_inr_per_unit": 1241.5,
+          "gap_inr": 19367.4,
+          "gap_pct": 9.2,
+          "over_median_inr": 46956.0
+        },
+        {
+          "line_no": 3,
+          "description": "RCC lintels over doors and windows",
+          "unit": "cum",
+          "quantity": 0.4,
+          "rate_inr": 9800.0,
+          "amount_inr": 3920.0,
+          "boq_item": "RCC lintels",
+          "boq_stage": "structure",
+          "benchmark": {
+            "unit": "m3",
+            "low_inr": 8122.6,
+            "median_inr": 9556.0,
+            "high_inr": 10989.4,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-CW-7-d, page 13",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "M20 ready-mix RCC in lintels, beams and plinth beams; centering and shuttering included; reinforcement excluded",
+            "rate_in_benchmark_unit": 9800.0,
+            "median_in_quote_unit": 9556.0
+          },
+          "quantity_check": {
+            "boq_quantity": 0.4,
+            "boq_unit": "m3",
+            "quoted_in_boq_unit": 0.4,
+            "diff_pct": 0.0,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 4,
+          "description": "230 mm brick masonry in CM 1:6, superstructure",
+          "unit": "cum",
+          "quantity": 22.5,
+          "rate_inr": 7200.0,
+          "amount_inr": 162000.0,
+          "boq_item": "Brick masonry, 230 mm walls",
+          "boq_stage": "masonry",
+          "benchmark": {
+            "unit": "m3",
+            "low_inr": 5700.1,
+            "median_inr": 6706.0,
+            "high_inr": 7711.9,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-MW-3-c, page 27",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "Burnt clay F.P.S. bricks, class 3.5 and above, superstructure up to floor five, cement mortar 1:6",
+            "rate_in_benchmark_unit": 7200.0,
+            "median_in_quote_unit": 6706.0
+          },
+          "quantity_check": {
+            "boq_quantity": 22.13,
+            "boq_unit": "m3",
+            "quoted_in_boq_unit": 22.5,
+            "diff_pct": 1.7,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 5,
+          "description": "115 mm half brick partition walls in CM 1:4",
+          "unit": "sqm",
+          "quantity": 81.0,
+          "rate_inr": 1050.0,
+          "amount_inr": 85050.0,
+          "boq_item": "Brick masonry, 115 mm walls",
+          "boq_stage": "masonry",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 663.85,
+            "median_inr": 781.0,
+            "high_inr": 898.15,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-MW-11-b, page 28",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "Half brick masonry, burnt clay F.P.S. bricks, superstructure up to floor V, cement mortar 1:4; measured per m2 of wall face",
+            "rate_in_benchmark_unit": 1050.0,
+            "median_in_quote_unit": 781.0
+          },
+          "quantity_check": {
+            "boq_quantity": 9.29,
+            "boq_unit": "m3",
+            "quoted_in_boq_unit": 9.32,
+            "diff_pct": 0.3,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "above_range",
+          "reason": "rate is above the market range",
+          "gap_inr_per_unit": 151.85,
+          "gap_inr": 12299.85,
+          "gap_pct": 16.9,
+          "over_median_inr": 21789.0
+        },
+        {
+          "line_no": 6,
+          "description": "12 mm internal plaster in CM 1:3 on walls",
+          "unit": "sqft",
+          "quantity": 2867.0,
+          "rate_inr": 28.0,
+          "amount_inr": 80276.0,
+          "boq_item": "Internal plaster on walls",
+          "boq_stage": "plastering",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 227.8,
+            "median_inr": 268.0,
+            "high_inr": 308.2,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PL-04, page 34",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "12 mm internal sand-faced plaster, cement mortar 1:3, one coat, scaffolding included",
+            "rate_in_benchmark_unit": 301.39,
+            "median_in_quote_unit": 24.9
+          },
+          "quantity_check": {
+            "boq_quantity": 266.34,
+            "boq_unit": "m2",
+            "quoted_in_boq_unit": 266.35,
+            "diff_pct": 0.0,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 7,
+          "description": "20 mm external plaster in two coats with waterproofing compound",
+          "unit": "sqm",
+          "quantity": 112.0,
+          "rate_inr": 520.0,
+          "amount_inr": 58240.0,
+          "boq_item": "External plaster on walls",
+          "boq_stage": "plastering",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 392.7,
+            "median_inr": 462.0,
+            "high_inr": 531.3,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PL-15-a, page 36",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "20 mm external sand-faced plaster, cement mortar 1:3, two coats with waterproofing compound, up to 10 m",
+            "rate_in_benchmark_unit": 520.0,
+            "median_in_quote_unit": 462.0
+          },
+          "quantity_check": {
+            "boq_quantity": 110.67,
+            "boq_unit": "m2",
+            "quoted_in_boq_unit": 112.0,
+            "diff_pct": 1.2,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 8,
+          "description": "6 mm ceiling plaster in CM 1:3",
+          "unit": "sqm",
+          "quantity": 91.0,
+          "rate_inr": 240.0,
+          "amount_inr": 23840.0,
+          "boq_item": "Ceiling plaster",
+          "boq_stage": "plastering",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 198.05,
+            "median_inr": 233.0,
+            "high_inr": 267.95,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PL-01, page 34",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "6 mm internal sand-faced ceiling plaster, cement mortar 1:3, single coat",
+            "rate_in_benchmark_unit": 240.0,
+            "median_in_quote_unit": 233.0
+          },
+          "quantity_check": {
+            "boq_quantity": 90.57,
+            "boq_unit": "m2",
+            "quoted_in_boq_unit": 91.0,
+            "diff_pct": 0.5,
+            "status": "ok"
+          },
+          "arithmetic_ok": false,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 9,
+          "description": "600 x 600 mm vitrified tile flooring in rooms",
+          "unit": "sqm",
+          "quantity": 104.0,
+          "rate_inr": 1750.0,
+          "amount_inr": 182000.0,
+          "boq_item": "Flooring, other rooms",
+          "boq_stage": "flooring",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 1366.8,
+            "median_inr": 1608.0,
+            "high_inr": 1849.2,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-FL-8-a, page 64",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "600 x 600 x 8 mm vitrified tiles on 25 mm cement mortar 1:4 bedding",
+            "rate_in_benchmark_unit": 1750.0,
+            "median_in_quote_unit": 1608.0
+          },
+          "quantity_check": {
+            "boq_quantity": 86.59,
+            "boq_unit": "m2",
+            "quoted_in_boq_unit": 104.0,
+            "diff_pct": 20.1,
+            "status": "over"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 10,
+          "description": "Anti-skid ceramic tiles in toilet floors",
+          "unit": "sqm",
+          "quantity": 4.0,
+          "rate_inr": 1800.0,
+          "amount_inr": 7200.0,
+          "boq_item": "Flooring, toilets and wet areas",
+          "boq_stage": "flooring",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 1445.85,
+            "median_inr": 1701.0,
+            "high_inr": 1956.15,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-FL-07-c, page 64",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "8 mm anti-skid ceramic tiles on 25 mm cement mortar 1:4 bedding",
+            "rate_in_benchmark_unit": 1800.0,
+            "median_in_quote_unit": 1701.0
+          },
+          "quantity_check": {
+            "boq_quantity": 3.99,
+            "boq_unit": "m2",
+            "quoted_in_boq_unit": 4.0,
+            "diff_pct": 0.3,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 11,
+          "description": "Acrylic emulsion paint on interior walls, two coats with primer",
+          "unit": "sqm",
+          "quantity": 270.0,
+          "rate_inr": 165.0,
+          "amount_inr": 44550.0,
+          "boq_item": "Interior paint, walls",
+          "boq_stage": "painting",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 107.1,
+            "median_inr": 126.0,
+            "high_inr": 144.9,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PN-5, page 57",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "One coat primer and two coats acrylic plastic emulsion, any surface",
+            "rate_in_benchmark_unit": 165.0,
+            "median_in_quote_unit": 126.0
+          },
+          "quantity_check": {
+            "boq_quantity": 266.34,
+            "boq_unit": "m2",
+            "quoted_in_boq_unit": 270.0,
+            "diff_pct": 1.4,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "above_range",
+          "reason": "rate is above the market range",
+          "gap_inr_per_unit": 20.1,
+          "gap_inr": 5427.0,
+          "gap_pct": 13.9,
+          "over_median_inr": 10530.0
+        },
+        {
+          "line_no": 12,
+          "description": "Acrylic emulsion paint on ceilings",
+          "unit": "sqm",
+          "quantity": 91.0,
+          "rate_inr": 140.0,
+          "amount_inr": 12740.0,
+          "boq_item": "Interior paint, ceilings",
+          "boq_stage": "painting",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 107.1,
+            "median_inr": 126.0,
+            "high_inr": 144.9,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PN-5, page 57",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "One coat primer and two coats acrylic plastic emulsion, any surface",
+            "rate_in_benchmark_unit": 140.0,
+            "median_in_quote_unit": 126.0
+          },
+          "quantity_check": {
+            "boq_quantity": 90.57,
+            "boq_unit": "m2",
+            "quoted_in_boq_unit": 91.0,
+            "diff_pct": 0.5,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 13,
+          "description": "Exterior acrylic paint, anti-algal, two coats",
+          "unit": "sqm",
+          "quantity": 112.0,
+          "rate_inr": 200.0,
+          "amount_inr": 22400.0,
+          "boq_item": "Exterior paint",
+          "boq_stage": "painting",
+          "benchmark": {
+            "unit": "m2",
+            "low_inr": 150.45,
+            "median_inr": 177.0,
+            "high_inr": 203.55,
+            "month": "2018-05",
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PN-12-a, page 58",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "One coat primer and two coats anti-algal, anti-fungal acrylic exterior paint, up to 10 m",
+            "rate_in_benchmark_unit": 200.0,
+            "median_in_quote_unit": 177.0
+          },
+          "quantity_check": {
+            "boq_quantity": 110.67,
+            "boq_unit": "m2",
+            "quoted_in_boq_unit": 112.0,
+            "diff_pct": 1.2,
+            "status": "ok"
+          },
+          "arithmetic_ok": true,
+          "status": "within_range",
+          "reason": ""
+        },
+        {
+          "line_no": 14,
+          "description": "Flush doors 900 x 2100 mm with frame and fittings",
+          "unit": "nos",
+          "quantity": 4.0,
+          "rate_inr": 9500.0,
+          "amount_inr": 38000.0,
+          "boq_item": null,
+          "boq_stage": null,
+          "benchmark": null,
+          "quantity_check": null,
+          "arithmetic_ok": true,
+          "status": "no_benchmark",
+          "reason": "doors and windows have no schedule rate in the seed"
+        },
+        {
+          "line_no": 15,
+          "description": "Waterproofing of terrace",
+          "unit": "sqm",
+          "quantity": 45.0,
+          "rate_inr": 650.0,
+          "amount_inr": 29250.0,
+          "boq_item": null,
+          "boq_stage": null,
+          "benchmark": null,
+          "quantity_check": null,
+          "arithmetic_ok": true,
+          "status": "not_in_boq",
+          "reason": "not measured by the BOQ yet"
+        }
+      ],
+      "totals": {
+        "quoted_inr": 1008346.0,
+        "lines": 15,
+        "above_range": 3,
+        "gap_inr": 37094.25,
+        "over_median_inr": 79275.0,
+        "not_checked": 2,
+        "quantity_off": 1,
+        "arithmetic_errors": 1
+      },
+      "notes": [
+        "Benchmarks are Municipal Corporation of Greater Mumbai, Unified Schedule of Rates for Common and Building Construction Works 2018, Volume I, operative from 2018-05-01. Rates include transport, duties and taxes (GST considered), but exclude Works Contract Tax and Labour Cess (general note 6). Rates are for estimation (general note 14).",
+        "The market range is the schedule rate plus or minus 15%. This band is Naksha's assumption, not part of the schedule.",
+        "Rates are the schedule's own prices, not escalated to today. A cited cost index is needed before they can be raised."
+      ]
+    },
+    "negotiation": {
+      "quote_id": "sample-quote-1",
+      "status": "awaiting_approval",
+      "requires_owner_approval": true,
+      "lines": [
+        {
+          "line_no": 2,
+          "description": "RCC M20 roof and floor slab including centering and shuttering",
+          "unit": "cum",
+          "quantity": 15.6,
+          "quoted_rate_inr": 14800.0,
+          "proposed_rate_inr": 11790.0,
+          "saving_inr": 46956.0,
+          "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-CW-7-c, page 13"
+        },
+        {
+          "line_no": 5,
+          "description": "115 mm half brick partition walls in CM 1:4",
+          "unit": "sqm",
+          "quantity": 81.0,
+          "quoted_rate_inr": 1050.0,
+          "proposed_rate_inr": 781.0,
+          "saving_inr": 21789.0,
+          "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-MW-11-b, page 28"
+        },
+        {
+          "line_no": 11,
+          "description": "Acrylic emulsion paint on interior walls, two coats with primer",
+          "unit": "sqm",
+          "quantity": 270.0,
+          "quoted_rate_inr": 165.0,
+          "proposed_rate_inr": 126.0,
+          "saving_inr": 10530.0,
+          "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PN-5, page 57"
+        }
+      ],
+      "saving_inr": 79275.0,
+      "draft_message": "Dear Sample Builders (fictional),\n\nThank you for the quotation. We checked each rate against a published schedule of rates. These lines are above our benchmark range:\n\n- Item 2, RCC M20 roof and floor slab including centering and shuttering: quoted Rs 14,800 per cum, which is 9.2% above the top of our benchmark range (schedule rate plus 15%). We propose Rs 11,790 per cum (MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-CW-7-c, page 13).\n- Item 5, 115 mm half brick partition walls in CM 1:4: quoted Rs 1,050 per sqm, which is 16.9% above the top of our benchmark range (schedule rate plus 15%). We propose Rs 781 per sqm (MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-MW-11-b, page 28).\n- Item 11, Acrylic emulsion paint on interior walls, two coats with primer: quoted Rs 165 per sqm, which is 13.9% above the top of our benchmark range (schedule rate plus 15%). We propose Rs 126 per sqm (MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PN-5, page 57).\n\nAt these rates the quotation comes down by Rs 79,275. Please send a revised quotation, or tell us what makes your rate higher (material grade, access, labour).\n\nRegards"
+    }
+  }
+}
