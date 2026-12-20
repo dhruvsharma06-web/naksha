@@ -15,7 +15,7 @@ Which agent the smoke test calls:
 - ``HELLO_AGENT_RUNTIME_ARN`` set: the agent deployed on AgentCore Runtime.
 - otherwise ``HELLO_AGENT_URL`` (default http://localhost:8080): a locally running agent.
 
-Run: ``NAKSHA_DEV_AUTH=1 uv run uvicorn api.main:app --port 8000``
+Run: ``NAKSHA_ENV=local NAKSHA_DEV_AUTH=1 uv run uvicorn api.main:app --port 8000``
 """
 
 from __future__ import annotations

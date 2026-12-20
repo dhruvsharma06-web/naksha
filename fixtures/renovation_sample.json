@@ -1,0 +1,583 @@
+{
+  "_note": "SAMPLE DATA: a made-up flat and change list, not a real home. Output of agents/renovation on the sketch and changes in agents/renovation/sample.py. Regenerate with: uv run python -m agents.renovation.sample",
+  "sample-2bhk": {
+    "sketch": {
+      "rooms": [
+        {
+          "name": "Living room",
+          "type": "living",
+          "width_m": 4.5,
+          "depth_m": 3.6,
+          "row": 0
+        },
+        {
+          "name": "Kitchen",
+          "type": "kitchen",
+          "width_m": 2.7,
+          "depth_m": 3.6,
+          "row": 0
+        },
+        {
+          "name": "Bedroom",
+          "type": "bedroom",
+          "width_m": 3.6,
+          "depth_m": 3.3,
+          "row": 1
+        },
+        {
+          "name": "Toilet",
+          "type": "toilet",
+          "width_m": 1.5,
+          "depth_m": 3.3,
+          "row": 1
+        },
+        {
+          "name": "Passage",
+          "type": "passage",
+          "width_m": 2.1,
+          "depth_m": 3.3,
+          "row": 1
+        }
+      ],
+      "entrance": "Living room"
+    },
+    "changes": [
+      {
+        "room": "f0_kitchen",
+        "kind": "retile_floor"
+      },
+      {
+        "room": "f0_toilet",
+        "kind": "retile_floor"
+      },
+      {
+        "room": "f0_living_room",
+        "kind": "repaint_walls"
+      },
+      {
+        "room": "f0_bedroom",
+        "kind": "repaint_walls"
+      },
+      {
+        "room": "f0_bedroom",
+        "kind": "new_partition",
+        "length_m": 1.8
+      },
+      {
+        "room": "f0_kitchen",
+        "kind": "new_window"
+      }
+    ],
+    "plan": {
+      "units": "m",
+      "floors": [
+        {
+          "level": 0,
+          "rooms": [
+            {
+              "id": "f0_living_room",
+              "type": "living",
+              "polygon": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  4.5,
+                  0.0
+                ],
+                [
+                  4.5,
+                  3.6
+                ],
+                [
+                  0.0,
+                  3.6
+                ]
+              ]
+            },
+            {
+              "id": "f0_kitchen",
+              "type": "kitchen",
+              "polygon": [
+                [
+                  4.5,
+                  0.0
+                ],
+                [
+                  7.2,
+                  0.0
+                ],
+                [
+                  7.2,
+                  3.6
+                ],
+                [
+                  4.5,
+                  3.6
+                ]
+              ]
+            },
+            {
+              "id": "f0_bedroom",
+              "type": "bedroom",
+              "polygon": [
+                [
+                  0.0,
+                  3.6
+                ],
+                [
+                  3.6,
+                  3.6
+                ],
+                [
+                  3.6,
+                  6.9
+                ],
+                [
+                  0.0,
+                  6.9
+                ]
+              ]
+            },
+            {
+              "id": "f0_toilet",
+              "type": "toilet",
+              "polygon": [
+                [
+                  3.6,
+                  3.6
+                ],
+                [
+                  5.1,
+                  3.6
+                ],
+                [
+                  5.1,
+                  6.9
+                ],
+                [
+                  3.6,
+                  6.9
+                ]
+              ]
+            },
+            {
+              "id": "f0_passage",
+              "type": "passage",
+              "polygon": [
+                [
+                  5.1,
+                  3.6
+                ],
+                [
+                  7.2,
+                  3.6
+                ],
+                [
+                  7.2,
+                  6.9
+                ],
+                [
+                  5.1,
+                  6.9
+                ]
+              ]
+            }
+          ],
+          "walls": [
+            {
+              "id": "f0_w1",
+              "from": [
+                0.0,
+                0.0
+              ],
+              "to": [
+                0.0,
+                6.9
+              ],
+              "thickness": 0.23
+            },
+            {
+              "id": "f0_w2",
+              "from": [
+                3.6,
+                3.6
+              ],
+              "to": [
+                3.6,
+                6.9
+              ],
+              "thickness": 0.115
+            },
+            {
+              "id": "f0_w3",
+              "from": [
+                4.5,
+                0.0
+              ],
+              "to": [
+                4.5,
+                3.6
+              ],
+              "thickness": 0.115
+            },
+            {
+              "id": "f0_w4",
+              "from": [
+                5.1,
+                3.6
+              ],
+              "to": [
+                5.1,
+                6.9
+              ],
+              "thickness": 0.115
+            },
+            {
+              "id": "f0_w5",
+              "from": [
+                7.2,
+                0.0
+              ],
+              "to": [
+                7.2,
+                6.9
+              ],
+              "thickness": 0.23
+            },
+            {
+              "id": "f0_w6",
+              "from": [
+                0.0,
+                0.0
+              ],
+              "to": [
+                7.2,
+                0.0
+              ],
+              "thickness": 0.23
+            },
+            {
+              "id": "f0_w7",
+              "from": [
+                0.0,
+                3.6
+              ],
+              "to": [
+                7.2,
+                3.6
+              ],
+              "thickness": 0.115
+            },
+            {
+              "id": "f0_w8",
+              "from": [
+                0.0,
+                6.9
+              ],
+              "to": [
+                7.2,
+                6.9
+              ],
+              "thickness": 0.23
+            }
+          ],
+          "openings": [
+            {
+              "id": "f0_d_kitchen",
+              "wall": "f0_w3",
+              "type": "door",
+              "offset": 1.35,
+              "width": 0.9,
+              "sill": 0,
+              "head": 2.1
+            },
+            {
+              "id": "f0_d_bedroom",
+              "wall": "f0_w7",
+              "type": "door",
+              "offset": 1.35,
+              "width": 0.9,
+              "sill": 0,
+              "head": 2.1
+            },
+            {
+              "id": "f0_d_passage",
+              "wall": "f0_w7",
+              "type": "door",
+              "offset": 5.7,
+              "width": 0.9,
+              "sill": 0,
+              "head": 2.1
+            },
+            {
+              "id": "f0_d_toilet",
+              "wall": "f0_w2",
+              "type": "door",
+              "offset": 1.275,
+              "width": 0.75,
+              "sill": 0,
+              "head": 2.1
+            },
+            {
+              "id": "f0_d_entrance",
+              "wall": "f0_w6",
+              "type": "door",
+              "offset": 1.75,
+              "width": 1.0,
+              "sill": 0,
+              "head": 2.1
+            },
+            {
+              "id": "f0_win_living_room",
+              "wall": "f0_w1",
+              "type": "window",
+              "offset": 1.2,
+              "width": 1.2,
+              "sill": 0.9,
+              "head": 2.1
+            },
+            {
+              "id": "f0_win_kitchen",
+              "wall": "f0_w5",
+              "type": "window",
+              "offset": 1.2,
+              "width": 1.2,
+              "sill": 0.9,
+              "head": 2.1
+            },
+            {
+              "id": "f0_win_bedroom",
+              "wall": "f0_w8",
+              "type": "window",
+              "offset": 1.2,
+              "width": 1.2,
+              "sill": 0.9,
+              "head": 2.1
+            },
+            {
+              "id": "f0_win_toilet",
+              "wall": "f0_w8",
+              "type": "window",
+              "offset": 4.05,
+              "width": 0.6,
+              "sill": 1.5,
+              "head": 2.1
+            }
+          ],
+          "columns": []
+        }
+      ]
+    },
+    "valid": true,
+    "validation": {
+      "errors": [],
+      "warnings": []
+    },
+    "room_names": {
+      "f0_living_room": "Living room",
+      "f0_kitchen": "Kitchen",
+      "f0_bedroom": "Bedroom",
+      "f0_toilet": "Toilet",
+      "f0_passage": "Passage"
+    },
+    "warnings": [],
+    "notes": [
+      "Draft from the owner's measurements: rooms are clear sizes, laid out in the rows given. Check it against the home and fix it in the plan editor.",
+      "Walls: 230 mm on the outside, 115 mm between rooms. Doors and windows are placed by Naksha, not measured.",
+      "One floor only; draw other floors in the editor."
+    ],
+    "pricing": {
+      "lines": [
+        {
+          "change": 1,
+          "room": "f0_kitchen",
+          "kind": "retile_floor",
+          "item": "Flooring, other rooms",
+          "unit": "m2",
+          "quantity": 9.72,
+          "low_inr": 13285,
+          "median_inr": 15630,
+          "high_inr": 17974,
+          "rate": {
+            "item": "Flooring, other rooms",
+            "unit": "m2",
+            "city": "mumbai",
+            "month": "2018-05",
+            "low_inr": 1366.8,
+            "median_inr": 1608.0,
+            "high_inr": 1849.2,
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-FL-8-a, page 64",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "600 x 600 x 8 mm vitrified tiles on 25 mm cement mortar 1:4 bedding",
+            "thickness_m": null
+          }
+        },
+        {
+          "change": 2,
+          "room": "f0_toilet",
+          "kind": "retile_floor",
+          "item": "Flooring, toilets and wet areas",
+          "unit": "m2",
+          "quantity": 4.95,
+          "low_inr": 7157,
+          "median_inr": 8420,
+          "high_inr": 9683,
+          "rate": {
+            "item": "Flooring, toilets and wet areas",
+            "unit": "m2",
+            "city": "mumbai",
+            "month": "2018-05",
+            "low_inr": 1445.85,
+            "median_inr": 1701.0,
+            "high_inr": 1956.15,
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-FL-07-c, page 64",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "8 mm anti-skid ceramic tiles on 25 mm cement mortar 1:4 bedding",
+            "thickness_m": null
+          }
+        },
+        {
+          "change": 3,
+          "room": "f0_living_room",
+          "kind": "repaint_walls",
+          "item": "Interior paint, walls",
+          "unit": "m2",
+          "quantity": 46.17,
+          "low_inr": 4945,
+          "median_inr": 5817,
+          "high_inr": 6690,
+          "rate": {
+            "item": "Interior paint, walls",
+            "unit": "m2",
+            "city": "mumbai",
+            "month": "2018-05",
+            "low_inr": 107.1,
+            "median_inr": 126.0,
+            "high_inr": 144.9,
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PN-5, page 57",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "One coat primer and two coats acrylic plastic emulsion, any surface",
+            "thickness_m": null
+          }
+        },
+        {
+          "change": 4,
+          "room": "f0_bedroom",
+          "kind": "repaint_walls",
+          "item": "Interior paint, walls",
+          "unit": "m2",
+          "quantity": 39.33,
+          "low_inr": 4212,
+          "median_inr": 4956,
+          "high_inr": 5699,
+          "rate": {
+            "item": "Interior paint, walls",
+            "unit": "m2",
+            "city": "mumbai",
+            "month": "2018-05",
+            "low_inr": 107.1,
+            "median_inr": 126.0,
+            "high_inr": 144.9,
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PN-5, page 57",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "One coat primer and two coats acrylic plastic emulsion, any surface",
+            "thickness_m": null
+          }
+        },
+        {
+          "change": 5,
+          "room": "f0_bedroom",
+          "kind": "new_partition",
+          "item": "Brick masonry, 115 mm walls",
+          "unit": "m2",
+          "quantity": 5.13,
+          "low_inr": 3406,
+          "median_inr": 4007,
+          "high_inr": 4608,
+          "rate": {
+            "item": "Brick masonry, 115 mm walls",
+            "unit": "m2",
+            "city": "mumbai",
+            "month": "2018-05",
+            "low_inr": 663.85,
+            "median_inr": 781.0,
+            "high_inr": 898.15,
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-MW-11-b, page 28",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "Half brick masonry, burnt clay F.P.S. bricks, superstructure up to floor V, cement mortar 1:4; measured per m2 of wall face",
+            "thickness_m": 0.115
+          }
+        },
+        {
+          "change": 5,
+          "room": "f0_bedroom",
+          "kind": "new_partition",
+          "item": "Internal plaster on walls",
+          "unit": "m2",
+          "quantity": 10.26,
+          "low_inr": 2337,
+          "median_inr": 2750,
+          "high_inr": 3162,
+          "rate": {
+            "item": "Internal plaster on walls",
+            "unit": "m2",
+            "city": "mumbai",
+            "month": "2018-05",
+            "low_inr": 227.8,
+            "median_inr": 268.0,
+            "high_inr": 308.2,
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PL-04, page 34",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "12 mm internal sand-faced plaster, cement mortar 1:3, one coat, scaffolding included",
+            "thickness_m": null
+          }
+        },
+        {
+          "change": 5,
+          "room": "f0_bedroom",
+          "kind": "new_partition",
+          "item": "Interior paint, walls",
+          "unit": "m2",
+          "quantity": 10.26,
+          "low_inr": 1099,
+          "median_inr": 1293,
+          "high_inr": 1487,
+          "rate": {
+            "item": "Interior paint, walls",
+            "unit": "m2",
+            "city": "mumbai",
+            "month": "2018-05",
+            "low_inr": 107.1,
+            "median_inr": 126.0,
+            "high_inr": 144.9,
+            "source": "MCGM Unified Schedule of Rates 2018 (Building), item R2-CS-PN-5, page 57",
+            "source_url": "https://portal.mcgm.gov.in/irj/go/km/docs/documents/Unified%20Schedule%20of%20Rates/City%20Engineering/SOR%20Bldg%2001-05-2018%20GST-compressed.pdf",
+            "spec": "One coat primer and two coats acrylic plastic emulsion, any surface",
+            "thickness_m": null
+          }
+        }
+      ],
+      "not_priced": [
+        {
+          "room": "f0_kitchen",
+          "kind": "new_window",
+          "reason": "The schedule of rates seed has no cited rate for windows."
+        }
+      ],
+      "totals": {
+        "low_inr": 36441,
+        "median_inr": 42873,
+        "high_inr": 49303
+      },
+      "notes": [
+        "Wall areas are perimeter x 2.85 m wall height with no deduction for doors and windows, so they are an upper bound.",
+        "Prices are for new work only: removing old tiles, plaster or paint is not included.",
+        "Benchmarks are Municipal Corporation of Greater Mumbai, Unified Schedule of Rates for Common and Building Construction Works 2018, Volume I, operative from 2018-05-01. Rates include transport, duties and taxes (GST considered), but exclude Works Contract Tax and Labour Cess (general note 6). Rates are for estimation (general note 14).",
+        "The market range is the schedule rate plus or minus 15%. This band is Naksha's assumption, not part of the schedule.",
+        "Rates are the schedule's own prices, not escalated to today. A cited cost index is needed before they can be raised."
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "_note": "SAMPLE DATA, not a real contractor's quote: a made-up quote for the sample-2bhk plan, written to exercise agents/cost/quotes.py. Three rates are set above the benchmark range on purpose.",
+  "quote_id": "sample-quote-1",
+  "project_id": "sample-2bhk",
+  "vendor": "Sample Builders (fictional)",
+  "source_s3_key": null,
+  "lines": [
+    {"line_no": 1, "description": "RCC M20 in columns including shuttering, excluding steel", "unit": "cum", "quantity": 2.5, "rate_inr": 12000, "amount_inr": 30000},
+    {"line_no": 2, "description": "RCC M20 roof and floor slab including centering and shuttering", "unit": "cum", "quantity": 15.6, "rate_inr": 14800, "amount_inr": 230880},
+    {"line_no": 3, "description": "RCC lintels over doors and windows", "unit": "cum", "quantity": 0.4, "rate_inr": 9800, "amount_inr": 3920},
+    {"line_no": 4, "description": "230 mm brick masonry in CM 1:6, superstructure", "unit": "cum", "quantity": 22.5, "rate_inr": 7200, "amount_inr": 162000},
+    {"line_no": 5, "description": "115 mm half brick partition walls in CM 1:4", "unit": "sqm", "quantity": 81, "rate_inr": 1050, "amount_inr": 85050},
+    {"line_no": 6, "description": "12 mm internal plaster in CM 1:3 on walls", "unit": "sqft", "quantity": 2867, "rate_inr": 28, "amount_inr": 80276},
+    {"line_no": 7, "description": "20 mm external plaster in two coats with waterproofing compound", "unit": "sqm", "quantity": 112, "rate_inr": 520, "amount_inr": 58240},
+    {"line_no": 8, "description": "6 mm ceiling plaster in CM 1:3", "unit": "sqm", "quantity": 91, "rate_inr": 240, "amount_inr": 23840},
+    {"line_no": 9, "description": "600 x 600 mm vitrified tile flooring in rooms", "unit": "sqm", "quantity": 104, "rate_inr": 1750, "amount_inr": 182000},
+    {"line_no": 10, "description": "Anti-skid ceramic tiles in toilet floors", "unit": "sqm", "quantity": 4, "rate_inr": 1800, "amount_inr": 7200},
+    {"line_no": 11, "description": "Acrylic emulsion paint on interior walls, two coats with primer", "unit": "sqm", "quantity": 270, "rate_inr": 165, "amount_inr": 44550},
+    {"line_no": 12, "description": "Acrylic emulsion paint on ceilings", "unit": "sqm", "quantity": 91, "rate_inr": 140, "amount_inr": 12740},
+    {"line_no": 13, "description": "Exterior acrylic paint, anti-algal, two coats", "unit": "sqm", "quantity": 112, "rate_inr": 200, "amount_inr": 22400},
+    {"line_no": 14, "description": "Flush doors 900 x 2100 mm with frame and fittings", "unit": "nos", "quantity": 4, "rate_inr": 9500, "amount_inr": 38000},
+    {"line_no": 15, "description": "Waterproofing of terrace", "unit": "sqm", "quantity": 45, "rate_inr": 650, "amount_inr": 29250}
+  ]
+}

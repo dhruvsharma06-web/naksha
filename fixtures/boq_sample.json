@@ -1,38 +1,241 @@
-[
-  {
-    "item": "Sample: PCC 1:4:8 under footings",
-    "unit": "m3",
-    "quantity": 4.2,
-    "stage": "foundation"
-  },
-  {
-    "item": "Sample: RCC M20 in footings",
-    "unit": "m3",
-    "quantity": 9.6,
-    "stage": "foundation"
-  },
-  {
-    "item": "Sample: TMT steel Fe500",
-    "unit": "kg",
-    "quantity": 1850,
-    "stage": "foundation"
-  },
-  {
-    "item": "Sample: brick masonry 230 mm",
-    "unit": "m3",
-    "quantity": 38.5,
-    "stage": "superstructure"
-  },
-  {
-    "item": "Sample: RCC M20 roof slab",
-    "unit": "m3",
-    "quantity": 11.9,
-    "stage": "roof"
-  },
-  {
-    "item": "Sample: vitrified floor tiles",
-    "unit": "m2",
-    "quantity": 82.0,
-    "stage": "finishing"
-  }
-]
+{
+  "_note": "SAMPLE DATA, not a quantity survey of a real project: output of agents/cost/boq.py on the fixture plans. Regenerate with: uv run python -m agents.cost.sample",
+  "sample-2bhk": [
+    {
+      "item": "RCC columns",
+      "unit": "m3",
+      "quantity": 2.49,
+      "stage": "structure"
+    },
+    {
+      "item": "RCC lintels",
+      "unit": "m3",
+      "quantity": 0.4,
+      "stage": "structure"
+    },
+    {
+      "item": "RCC slab",
+      "unit": "m3",
+      "quantity": 15.57,
+      "stage": "structure"
+    },
+    {
+      "item": "Brick masonry, 115 mm walls",
+      "unit": "m3",
+      "quantity": 9.29,
+      "stage": "masonry"
+    },
+    {
+      "item": "Brick masonry, 230 mm walls",
+      "unit": "m3",
+      "quantity": 22.13,
+      "stage": "masonry"
+    },
+    {
+      "item": "Door, 750 x 2100 mm",
+      "unit": "nos",
+      "quantity": 1,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Door, 800 x 2100 mm",
+      "unit": "nos",
+      "quantity": 1,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Door, 900 x 2100 mm",
+      "unit": "nos",
+      "quantity": 4,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Door, 1000 x 2100 mm",
+      "unit": "nos",
+      "quantity": 1,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Window, 1200 x 1200 mm",
+      "unit": "nos",
+      "quantity": 1,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Window, 1500 x 1200 mm",
+      "unit": "nos",
+      "quantity": 3,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Ceiling plaster",
+      "unit": "m2",
+      "quantity": 90.57,
+      "stage": "plastering"
+    },
+    {
+      "item": "External plaster on walls",
+      "unit": "m2",
+      "quantity": 110.67,
+      "stage": "plastering"
+    },
+    {
+      "item": "Internal plaster on walls",
+      "unit": "m2",
+      "quantity": 266.34,
+      "stage": "plastering"
+    },
+    {
+      "item": "Flooring, other rooms",
+      "unit": "m2",
+      "quantity": 86.59,
+      "stage": "flooring"
+    },
+    {
+      "item": "Flooring, toilets and wet areas",
+      "unit": "m2",
+      "quantity": 3.99,
+      "stage": "flooring"
+    },
+    {
+      "item": "Exterior paint",
+      "unit": "m2",
+      "quantity": 110.67,
+      "stage": "painting"
+    },
+    {
+      "item": "Interior paint, ceilings",
+      "unit": "m2",
+      "quantity": 90.57,
+      "stage": "painting"
+    },
+    {
+      "item": "Interior paint, walls",
+      "unit": "m2",
+      "quantity": 266.34,
+      "stage": "painting"
+    }
+  ],
+  "sample-villa": [
+    {
+      "item": "RCC columns",
+      "unit": "m3",
+      "quantity": 5.73,
+      "stage": "structure"
+    },
+    {
+      "item": "RCC lintels",
+      "unit": "m3",
+      "quantity": 0.7,
+      "stage": "structure"
+    },
+    {
+      "item": "RCC slab",
+      "unit": "m3",
+      "quantity": 36.47,
+      "stage": "structure"
+    },
+    {
+      "item": "Brick masonry, 115 mm walls",
+      "unit": "m3",
+      "quantity": 15.48,
+      "stage": "masonry"
+    },
+    {
+      "item": "Brick masonry, 230 mm walls",
+      "unit": "m3",
+      "quantity": 49.49,
+      "stage": "masonry"
+    },
+    {
+      "item": "Door, 750 x 2100 mm",
+      "unit": "nos",
+      "quantity": 2,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Door, 800 x 2100 mm",
+      "unit": "nos",
+      "quantity": 1,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Door, 900 x 2100 mm",
+      "unit": "nos",
+      "quantity": 5,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Door, 1200 x 2100 mm",
+      "unit": "nos",
+      "quantity": 1,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Window, 1200 x 1200 mm",
+      "unit": "nos",
+      "quantity": 2,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Window, 1500 x 1200 mm",
+      "unit": "nos",
+      "quantity": 5,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Window, 1800 x 1200 mm",
+      "unit": "nos",
+      "quantity": 1,
+      "stage": "doors_windows"
+    },
+    {
+      "item": "Ceiling plaster",
+      "unit": "m2",
+      "quantity": 208.88,
+      "stage": "plastering"
+    },
+    {
+      "item": "External plaster on walls",
+      "unit": "m2",
+      "quantity": 245.04,
+      "stage": "plastering"
+    },
+    {
+      "item": "Internal plaster on walls",
+      "unit": "m2",
+      "quantity": 509.22,
+      "stage": "plastering"
+    },
+    {
+      "item": "Flooring, other rooms",
+      "unit": "m2",
+      "quantity": 196.73,
+      "stage": "flooring"
+    },
+    {
+      "item": "Flooring, toilets and wet areas",
+      "unit": "m2",
+      "quantity": 12.15,
+      "stage": "flooring"
+    },
+    {
+      "item": "Exterior paint",
+      "unit": "m2",
+      "quantity": 245.04,
+      "stage": "painting"
+    },
+    {
+      "item": "Interior paint, ceilings",
+      "unit": "m2",
+      "quantity": 208.88,
+      "stage": "painting"
+    },
+    {
+      "item": "Interior paint, walls",
+      "unit": "m2",
+      "quantity": 509.22,
+      "stage": "painting"
+    }
+  ]
+}

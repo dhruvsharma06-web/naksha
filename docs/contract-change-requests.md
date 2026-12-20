@@ -46,3 +46,5 @@ Server-side already, without a contract change:
 - Also stricter than the contract: design version `v` ≤ 1,000,000; each `road_sides` item ≤ 32 chars; GeoJSON positions are 2–3 JSON numbers (numeric strings refused) and rings have ≥ 4 positions; request bodies ≤ 64 KB (413 `too_large`), photo uploads ≤ 10 MB.
 - Care tasks, deviations and BOQ only list items whose elements exist in the project's latest design, and are empty before the first design.
 - `POST /projects/{id}/brief` and `POST /projects/{id}/designs/{v}/edit` answer 429 `limit_reached` when the caller has 3 designs (briefs and edits together) running, and 503 `busy` (retryable) when 10 are running across all users (CR-19 cost guards).
+
+See teammate-contract-change-requests.md for teammate proposals. Its legacy numbers overlap these IDs.

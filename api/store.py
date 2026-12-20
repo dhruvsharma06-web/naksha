@@ -56,9 +56,9 @@ class Fixtures:
                 "2bhk": _load(root, "plan_2bhk.json"),
                 "g1_villa": _load(root, "plan_g1_villa.json"),
             },
-            findings=_load(root, "findings_sample.json"),
-            deviations=_load(root, "deviation_sample.json"),
-            boq=_load(root, "boq_sample.json"),
+            findings=_load(root, "api/findings_sample.json"),
+            deviations=_load(root, "api/deviation_sample.json"),
+            boq=_load(root, "api/boq_sample.json"),
             care=_load(root, "care_sample.json"),
         )
 

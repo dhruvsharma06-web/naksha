@@ -97,6 +97,8 @@ class Comparison:
     differences_cm: dict[str, float] = field(default_factory=dict)
     # Set by callers that hold back a severity until a second reading confirms it.
     needs_confirmation: bool = False
+    # The other photo whose reading confirmed a held severity (agents/site_watch/confirm.py).
+    confirmed_by: str | None = None
 
 
 def plan_elements(plan: dict) -> dict[str, tuple[str, dict]]:

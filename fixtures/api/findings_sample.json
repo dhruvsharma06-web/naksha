@@ -1,0 +1,51 @@
+[
+  {
+    "rule_source": "FIXTURE: sample data, not a real rule",
+    "clause": "fixture-1",
+    "severity": "warning",
+    "message": "Sample finding: bedroom window looks small for the room's floor area.",
+    "element_ids": [
+      "f0_bed2",
+      "f0_win_bed2"
+    ]
+  },
+  {
+    "rule_source": "FIXTURE: sample data, not a real rule",
+    "clause": "fixture-2",
+    "severity": "info",
+    "message": "Sample finding: kitchen window faces the road side.",
+    "element_ids": [
+      "f0_kitchen",
+      "f0_win_kitchen"
+    ]
+  },
+  {
+    "rule_source": "FIXTURE: sample data, not a real rule",
+    "clause": "fixture-3",
+    "severity": "blocking",
+    "message": "Sample finding: toilet door opens straight onto the passage.",
+    "element_ids": [
+      "f0_toilet",
+      "f0_d_toilet"
+    ]
+  },
+  {
+    "rule_source": "FIXTURE: sample data, not a real rule",
+    "clause": "fixture-4",
+    "severity": "warning",
+    "message": "Sample finding: staircase headroom needs checking.",
+    "element_ids": [
+      "g0_stairs",
+      "g1_stairs"
+    ]
+  },
+  {
+    "rule_source": "FIXTURE: sample data, not a real rule",
+    "clause": "fixture-5",
+    "severity": "info",
+    "message": "Sample finding: puja room placement noted.",
+    "element_ids": [
+      "g0_puja"
+    ]
+  }
+]

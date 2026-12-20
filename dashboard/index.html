@@ -30,6 +30,10 @@ button:hover{border-color:var(--sonnet)}
 .bar .track i{display:block;height:100%;transition:width .4s}
 .bar b{width:60px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 #planBox{max-height:34vh;overflow:auto}
+#workBox{max-height:30vh;overflow:auto;flex-shrink:0}
+#work .c{display:grid;grid-template-columns:auto 1fr;gap:0 8px;font-size:11.5px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.05)}
+#work .c i{font-style:normal;color:var(--mute);font-size:10.5px;font-variant-numeric:tabular-nums}
+#work .wip{color:#fbbf24}
 #plan div{display:flex;gap:7px;align-items:center;padding:2px 0;color:var(--mute);font-size:12px}
 #plan div.run{color:var(--text)}#plan div.ok{color:var(--haiku)}
 #plan .dot{width:7px;height:7px;border-radius:50%;background:#3a4458;flex:none}
@@ -98,6 +102,8 @@ button:hover{border-color:var(--sonnet)}
   <div class="kpi"><span class="l">Tasks</span><span class="v" id="kDone">0 / 0</span></div>
   <div class="kpi"><span class="l">Tokens in</span><span class="v" id="kIn">0</span></div>
   <div class="kpi"><span class="l">Tokens out</span><span class="v" id="kOut">0</span></div>
+  <div class="kpi"><span class="l">Cache read</span><span class="v" id="kCache">0</span></div>
+  <div class="kpi"><span class="l">Total tokens</span><span class="v" id="kTotal">0</span></div>
   <div class="kpi"><span class="l">Est. cost</span><span class="v" id="kCost">$0.00</span></div>
   <span class="sp"></span>
   <button id="simBtn">▶ Run demo (simulated)</button>
@@ -107,6 +113,7 @@ button:hover{border-color:var(--sonnet)}
 <div id="side" class="hud">
   <div class="panel"><h2>Cost by model</h2><div id="byModel"></div>
     <div class="note">The prices in <code>PRICING</code> are placeholders. Check them against anthropic.com/pricing.</div></div>
+  <div class="panel" id="workBox"><h2>Work done <span id="workSum" style="text-transform:none;letter-spacing:0"></span></h2><div id="work"><div class="note">Loading…</div></div></div>
   <div class="panel" id="planBox"><h2>Lead's task graph</h2><div id="plan"><div>No plan yet</div></div></div>
   <div class="panel" id="logBox">
     <div class="tabs"><button id="tHist" class="on">History</button><button id="tLog">Live log</button><span class="sp"></span><button id="clearHist" title="Clear saved history">Clear</button></div>
@@ -279,7 +286,7 @@ function reset(){
 }
 
 function refresh(){
-  let tin=0,tout=0,tcost=0,active=0; const bm={opus:0,sonnet:0,haiku:0};
+  let tin=0,tout=0,tcache=0,tcost=0,active=0; const bm={opus:0,sonnet:0,haiku:0};
   for(const a of Object.values(agents)){
     const L = a.lbl;
     L.classList.toggle('idle', a.state==='idle' || a.state==='done');
@@ -289,12 +296,13 @@ function refresh(){
     m.querySelector('i').style.width = pct+'%'; m.className = 'meter'+(pct>=100?' red':pct>=80?' amber':'');
     L.querySelector('.tok').textContent = `${fmt(a.in)} in · ${fmt(a.out)} out`;
     L.querySelector('.cost').textContent = '$'+a.cost.toFixed(3);
-    tin+=a.in; tout+=a.out; tcost+=a.cost; bm[a.model]+=a.cost;
+    tin+=a.in; tout+=a.out; tcache+=a.cache; tcost+=a.cost; bm[a.model]+=a.cost;
     if(a.state==='working'||a.state==='thinking') active++;
   }
   kActive.textContent = active;
   kDone.textContent = `${plan.filter(p=>p.s==='ok').length} / ${plan.length}`;
   kIn.textContent = fmt(tin); kOut.textContent = fmt(tout); kCost.textContent = '$'+tcost.toFixed(2);
+  kCache.textContent = fmt(tcache); kTotal.textContent = fmt(tin+tout+tcache);
   const max = Math.max(...Object.values(bm), 1e-4);
   byModel.innerHTML = Object.entries(bm).map(([m,c])=>`<div class="bar"><span>${m}</span><span class="track"><i style="width:${c/max*100}%;background:${CSS[m]}"></i></span><b>$${c.toFixed(3)}</b></div>`).join('');
   document.getElementById('plan').innerHTML = plan.length ? plan.map(p=>`<div class="${p.s}"><span class="dot"></span>${p.id} · ${p.t}<span class="who">${p.who}</span></div>`).join('') : '<div>No plan yet</div>';
@@ -474,6 +482,19 @@ function connectLive(){
   es.onmessage = m=>{ try{ apply(JSON.parse(m.data)); }catch{} };
   es.onerror = ()=>{ mode.textContent='live disconnected'; mode.className='badge'; };
 }
+
+// ---- Work done: commits on this branch, from server.js /work ----------------
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadWork(){
+  if(location.protocol==='file:') return;
+  try{
+    const w = await (await fetch('/work')).json();
+    document.getElementById('workSum').textContent = `· ${w.commits.length} commits on ${w.branch}`;
+    const wip = w.uncommitted.length ? `<div class="c wip"><i>now</i><span>Uncommitted: ${w.uncommitted.map(esc).join(', ')}</span></div>` : '';
+    document.getElementById('work').innerHTML = wip + w.commits.map(c=>`<div class="c"><i>${esc(c.date)}</i><span>${esc(c.subject)}</span></div>`).join('');
+  }catch{ document.getElementById('work').innerHTML = '<div class="note">Work list unavailable (is git on PATH?)</div>'; }
+}
+loadWork(); setInterval(loadWork, 60000);
 
 // ---- Demo mode: simulated Stage 0 run (NOT real data) ---------------------
 let simTimers = [];

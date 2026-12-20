@@ -30,9 +30,9 @@ def plan_element_ids() -> set[str]:
 @pytest.mark.parametrize(
     ("name", "path"),
     [
-        ("findings_sample.json", "/projects/{id}/designs/{v}/findings"),
-        ("deviation_sample.json", "/projects/{id}/deviations"),
-        ("boq_sample.json", "/projects/{id}/boq"),
+        ("api/findings_sample.json", "/projects/{id}/designs/{v}/findings"),
+        ("api/deviation_sample.json", "/projects/{id}/deviations"),
+        ("api/boq_sample.json", "/projects/{id}/boq"),
         ("care_sample.json", "/projects/{id}/care"),
     ],
 )
@@ -43,7 +43,7 @@ def test_fixture_matches_the_response_schema(name, path):
 
 
 def test_sample_findings_and_care_say_they_are_fixtures():
-    for f in load("findings_sample.json"):
+    for f in load("api/findings_sample.json"):
         assert f["rule_source"].startswith("FIXTURE"), f
     for t in load("care_sample.json")["care_tasks"]:
         assert t["source_citation"].startswith("FIXTURE"), t
@@ -51,8 +51,8 @@ def test_sample_findings_and_care_say_they_are_fixtures():
 
 def test_fixture_element_ids_exist_in_the_fixture_plans():
     known = plan_element_ids()
-    referenced = [i for f in load("findings_sample.json") for i in f["element_ids"]]
-    referenced += [d["element_id"] for d in load("deviation_sample.json")]
+    referenced = [i for f in load("api/findings_sample.json") for i in f["element_ids"]]
+    referenced += [d["element_id"] for d in load("api/deviation_sample.json")]
     referenced += [t["element_id"] for t in load("care_sample.json")["care_tasks"]]
     assert set(referenced) <= known, set(referenced) - known
 

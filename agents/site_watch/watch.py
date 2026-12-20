@@ -33,6 +33,7 @@ Guards:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -126,6 +127,7 @@ class Measurement:
 @dataclass
 class SiteCheck:
     photo_id: str
+    photo_sha256: str  # of the uploaded bytes: the same file under another id is no new reading
     comparisons: list[Comparison]
     measurements: list[Measurement]
     usage: dict[str, int]
@@ -139,6 +141,11 @@ class SiteCheck:
     @property
     def inconclusive(self) -> list[Comparison]:
         return [c for c in self.comparisons if c.verdict == "inconclusive"]
+
+    @property
+    def pairs(self) -> list[tuple[Comparison, Measurement]]:
+        """Each comparison with the measurement it came from (recorded together)."""
+        return list(zip(self.comparisons, self.measurements, strict=True))
 
 
 # Photos ------------------------------------------------------------------------------------
@@ -401,10 +408,34 @@ def _implausible(expected: Any, value: Any) -> bool:
     return abs(value - expected) > 0.5
 
 
+def assess_reading(
+    plan: dict, photo_id: str, element_id: str, quantity: str, value_m: Any, uncertainty_cm: float
+) -> Comparison:
+    """One reading from a photo -> its comparison, with the photo rules applied: a reading far
+    from the plan is the wrong element (inconclusive) and a stop_work is held at fix_this_week
+    until confirmed. BadObservation if it does not fit the plan."""
+    if not isinstance(element_id, str) or not isinstance(quantity, str):
+        raise BadObservation("element id and quantity must be text")
+    kind, element = plan_elements(plan).get(element_id, (None, None))
+    if kind is None or quantity not in VISION_QUANTITIES[kind]:
+        raise BadObservation("that quantity cannot be measured from a photo")
+    result = compare(plan, photo_id, element_id, {quantity: value_m}, uncertainty_cm)
+    if _implausible(expected_value(kind, element, quantity), value_m):
+        result.verdict, result.deviation, result.could_be = "inconclusive", None, None
+    elif result.deviation is not None and result.deviation["severity"] == "stop_work":
+        # One reading is not enough to stop work: held at fix_this_week until confirmed.
+        result.deviation["severity"] = "fix_this_week"
+        result.could_be = "stop_work"
+        result.needs_confirmation = True
+    return result
+
+
 def check_photo(plan: dict, photo_id: str, data: bytes, model: Any) -> SiteCheck:
     """Check one photo against ``plan``. PhotoError for a bad photo, SiteWatchError if the model
     call fails (with the tokens spent)."""
-    data, fmt = prepare_photo(data)
+    uploaded = data
+    data, fmt = prepare_photo(uploaded)
+    sha256 = hashlib.sha256(uploaded).hexdigest()
     index = plan_elements(plan)
     lock = threading.Lock()  # tool calls may run concurrently
     calls = 0
@@ -457,17 +488,10 @@ def check_photo(plan: dict, photo_id: str, data: bytes, model: Any) -> SiteCheck
             return refuse("uncertainty_cm must be a number")
         u = max(float(uncertainty_cm), MIN_UNCERTAINTY_CM)
         try:
-            result = compare(plan, photo_id, element_id, {quantity: value_m}, u)
+            result = assess_reading(plan, photo_id, element_id, quantity, value_m, u)
         except BadObservation as exc:
             return refuse(str(exc))
         seen.add((element_id, quantity))
-        if _implausible(expected_value(kind, found[1], quantity), value_m):
-            result.verdict, result.deviation, result.could_be = "inconclusive", None, None
-        elif result.deviation is not None and result.deviation["severity"] == "stop_work":
-            # One reading is not enough to stop work: held at fix_this_week until confirmed.
-            result.deviation["severity"] = "fix_this_week"
-            result.could_be = "stop_work"
-            result.needs_confirmation = True
         measurements.append(
             Measurement(element_id, quantity, float(value_m), u, how.strip()[:MAX_HOW_CHARS])
         )
@@ -487,7 +511,9 @@ def check_photo(plan: dict, photo_id: str, data: bytes, model: Any) -> SiteCheck
         raise SiteWatchError(
             f"the site photo check failed ({type(exc).__name__})", _usage(agent)
         ) from exc
-    return SiteCheck(photo_id, comparisons, measurements, _usage(agent), _model_id(model), refused)
+    return SiteCheck(
+        photo_id, sha256, comparisons, measurements, _usage(agent), _model_id(model), refused
+    )
 
 
 def _usage(agent: Agent) -> dict[str, int]:

@@ -362,8 +362,8 @@ def test_nan_coordinates_are_rejected(client):
     ("path", "fixture"),
     [
         ("/projects/{id}/care", "care_sample.json"),
-        ("/projects/{id}/deviations", "deviation_sample.json"),
-        ("/projects/{id}/boq", "boq_sample.json"),
+        ("/projects/{id}/deviations", "api/deviation_sample.json"),
+        ("/projects/{id}/boq", "api/boq_sample.json"),
     ],
 )
 def test_fixture_endpoints_match_the_contract(client, path, fixture):

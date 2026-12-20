@@ -1,0 +1,38 @@
+[
+  {
+    "item": "Sample: PCC 1:4:8 under footings",
+    "unit": "m3",
+    "quantity": 4.2,
+    "stage": "foundation"
+  },
+  {
+    "item": "Sample: RCC M20 in footings",
+    "unit": "m3",
+    "quantity": 9.6,
+    "stage": "foundation"
+  },
+  {
+    "item": "Sample: TMT steel Fe500",
+    "unit": "kg",
+    "quantity": 1850,
+    "stage": "foundation"
+  },
+  {
+    "item": "Sample: brick masonry 230 mm",
+    "unit": "m3",
+    "quantity": 38.5,
+    "stage": "superstructure"
+  },
+  {
+    "item": "Sample: RCC M20 roof slab",
+    "unit": "m3",
+    "quantity": 11.9,
+    "stage": "roof"
+  },
+  {
+    "item": "Sample: vitrified floor tiles",
+    "unit": "m2",
+    "quantity": 82.0,
+    "stage": "finishing"
+  }
+]

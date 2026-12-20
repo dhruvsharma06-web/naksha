@@ -19,16 +19,16 @@ node dashboard/server.js            # optional: live agent dashboard on http://l
 ```
 Run the API locally (Stage 1: served from fixtures; every response says `X-Naksha-Data-Source: fixture`):
 ```
-NAKSHA_DEV_AUTH=1 NAKSHA_CORS_ORIGINS=http://localhost:3000 uv run uvicorn api.main:app --port 8000
+NAKSHA_ENV=local NAKSHA_DEV_AUTH=1 NAKSHA_CORS_ORIGINS=http://localhost:3000 uv run uvicorn api.main:app --port 8000
 TOKEN=dev-alice   # local dev token, see api/auth.py
 curl -X POST localhost:8000/projects -H "Authorization: Bearer $TOKEN"
 ```
-`dev-<name>` tokens only work with `NAKSHA_DEV_AUTH=1` and are ignored in deployed environments. Real sign-in: set `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` (outputs of the `NakshaAuth` stack) and send a Cognito ID token. Job updates: WebSocket `/ws` (protocol in `api/ws.py`).
+`dev-<name>` tokens require `NAKSHA_DEV_AUTH=1` and `NAKSHA_ENV=local` or `test`. Real sign-in uses a Cognito ID token and `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` from the `NakshaAuth` stack. Job updates use WebSocket `/ws` (protocol in `api/ws.py`).
 
 Run the orchestrator agent and point the API at it (needs AWS credentials with Bedrock access):
 ```
 ORCHESTRATOR_MODEL_ID=<model id> uv run python -m agents.orchestrator.app            # port 8080
-ORCHESTRATOR_URL=http://localhost:8080 NAKSHA_DEV_AUTH=1 uv run uvicorn api.main:app --port 8000
+ORCHESTRATOR_URL=http://localhost:8080 NAKSHA_ENV=local NAKSHA_DEV_AUTH=1 uv run uvicorn api.main:app --port 8000
 ```
 
 Run the hello-world agent and the API smoke test (needs AWS credentials with Bedrock access):

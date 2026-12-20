@@ -1,0 +1,49 @@
+[
+  {
+    "photo_id": "pho_fixture_1",
+    "element_id": "f0_d_bed1",
+    "expected": {
+      "offset_m": 0.5,
+      "width_m": 0.9
+    },
+    "observed": {
+      "offset_m": 0.62,
+      "width_m": 0.9
+    },
+    "offset_cm": 12.0,
+    "severity": "fix_this_week",
+    "status": "open"
+  },
+  {
+    "photo_id": "pho_fixture_1",
+    "element_id": "f0_win_bed1",
+    "expected": {
+      "sill_m": 0.9
+    },
+    "observed": {
+      "sill_m": 0.88
+    },
+    "offset_cm": 2.0,
+    "severity": "note",
+    "status": "accepted"
+  },
+  {
+    "photo_id": "pho_fixture_2",
+    "element_id": "f0_c3",
+    "expected": {
+      "at_m": [
+        4.5,
+        0.0
+      ]
+    },
+    "observed": {
+      "at_m": [
+        4.5,
+        0.35
+      ]
+    },
+    "offset_cm": 35.0,
+    "severity": "stop_work",
+    "status": "open"
+  }
+]
